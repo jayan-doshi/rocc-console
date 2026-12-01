@@ -1,0 +1,4 @@
+# never publish the tracker spreadsheet or old prototypes
+*.xlsx
+*.csv
+index.prototype-v1.html

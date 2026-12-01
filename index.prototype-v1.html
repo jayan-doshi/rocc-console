@@ -1,0 +1,956 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROCC Console</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* MILLER BROS SOLAR BRAND (styling only)
+   Font: Tahoma everywhere. Main text #3a3a3a (never #000). Muted text #555555. Accent red #C44827.
+   Only red and grays. Group header rows #e0dddc, label rows #ebe9e8, value cells #faf9f9,
+   summary box #dbd8d7, borders and lines #dbd8d7. */
+:root{color-scheme:light;--font:Tahoma,Geneva,Verdana,sans-serif;--bg:#ffffff;--panel:#ffffff;--steel:#ebe9e8;--line:#dbd8d7;--ink:#3a3a3a;--mute:#555555;--red:#C44827;--redbg:#faf9f9;--amber:#555555;--amberbg:#faf9f9;--green:#555555;--greenbg:#ebe9e8;--blue:#555555;--bluebg:#e0dddc;--bar:#ffffff;--hdr:#e0dddc;--lbl:#ebe9e8;--val:#faf9f9;--sum:#dbd8d7}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--font);overflow-x:clip}
+a{color:var(--ink)}
+.app{display:grid;grid-template-columns:224px minmax(0,1fr);grid-template-rows:auto auto 1fr;min-height:100%}
+.top{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;background:var(--bar);color:var(--ink);box-shadow:inset 0 -1px var(--line);padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));padding-top:max(10px,env(safe-area-inset-top,0px))}
+.brand{font:700 18px/1 var(--font);letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand svg{flex:none}
+.clock{font:500 18px/1 var(--font);font-variant-numeric:tabular-nums}
+.tstat{display:flex;gap:16px;flex-wrap:wrap;color:var(--mute);font-size:13px}
+.tstat b{color:var(--ink);font-weight:600}
+.tright{margin-left:auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:5px;overflow:hidden}
+.seg button{border:0;background:var(--panel);color:var(--ink);padding:6px 11px;font:inherit;font-size:13px;cursor:pointer;min-height:32px}
+.seg button.on{background:var(--ink);color:var(--bg);font-weight:600}
+.top .seg{border-color:var(--line)}
+.top .seg button{background:transparent;color:var(--ink)}
+.top .seg button.on{background:var(--ink);color:#ffffff}
+.horn{font:inherit;font-size:13px;background:transparent;border:1px solid var(--line);color:var(--ink);border-radius:5px;padding:6px 10px;cursor:pointer;min-height:32px}
+.horn.armed{background:var(--red);border-color:var(--red);color:#ffffff}
+.banner{grid-column:1/-1;background:var(--red);color:#fff;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;padding:9px max(16px,env(safe-area-inset-right,0px)) 9px max(16px,env(safe-area-inset-left,0px));font-weight:500}
+.banner b{font-weight:700}
+.banner .btn{background:#ffffff;color:var(--red);border-color:#ffffff;margin-left:auto}
+.side{background:var(--val);border-right:1px solid var(--line);padding:14px 10px;padding-left:max(10px,env(safe-area-inset-left,0px));display:flex;flex-direction:column;gap:2px}
+.side a,.side span.nl{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 10px;border-radius:5px;color:var(--ink);text-decoration:none;font-weight:500;white-space:nowrap}
+.side a:hover{background:var(--panel)}
+.side a.on{background:var(--ink);color:var(--bg)}
+.side .cnt{font-size:13px;font-weight:700;background:var(--red);color:#fff;border-radius:10px;padding:0 7px;line-height:20px}
+.side .cnt.n{background:var(--panel);color:var(--ink)}
+.side .grp{color:var(--mute);font-size:13px;padding:16px 10px 4px}
+.side span.nl{color:var(--mute);cursor:default;font-weight:400}
+.side span.nl i{font-style:normal;font-size:13px;border:1px solid var(--line);border-radius:3px;padding:0 5px}
+.side .foot{margin-top:auto;padding:14px 10px 0;color:var(--mute);font-size:13px}
+main{padding:20px max(2vw,16px) 40px;padding-right:max(2vw,16px,env(safe-area-inset-right,0px))}
+h1{font:600 30px/1.1 var(--font);letter-spacing:-.02em;margin:0}
+h2{font:600 17px/1.2 var(--font);margin:0 0 10px}
+.sub{color:var(--mute);margin:5px 0 0}
+.vh{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:16px}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctrls select{width:auto;font-size:14px;padding:6px 8px;min-height:34px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--panel);border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:16px}
+.kpi{background:var(--sum);padding:11px 14px}
+.kpi .l{color:var(--mute);font-size:13px}
+.kpi .v{font:600 26px/1.15 var(--font);font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi .v small{font-size:14px;color:var(--mute);font-weight:500}
+.kpi.bad .v{color:var(--red)}
+.kpi.warn .v{color:var(--red)}
+.fl{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+.sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(214px,1fr));gap:10px}
+.card{display:flex;flex-direction:column;gap:6px;color:inherit;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.card:hover{border-color:var(--ink)}
+.card.trip{background:var(--redbg);border-color:var(--red);animation:flash 1s steps(2,start) infinite}
+.card.crit{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.card.warn{border-color:var(--red);box-shadow:none}
+.card.comms{border-style:dashed;border-color:var(--mute)}
+.card.comms .big{color:var(--mute)}
+.card.outage{border-color:var(--blue)}
+@keyframes flash{50%{box-shadow:0 0 0 3px var(--red)}}
+.ch{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.ch b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:3px;padding:0 5px;white-space:nowrap}
+.meta{color:var(--mute);font-size:13px}
+.st{font-size:13px;font-weight:600;min-height:19px}
+.st.trip,.st.crit{color:var(--red)}
+.st.warn{color:var(--red)}
+.st.comms{color:var(--mute)}
+.st.outage{color:var(--blue)}
+.st.ok{color:var(--green)}
+.big{font:600 24px/1 var(--font);font-variant-numeric:tabular-nums}
+.mwl{display:flex;align-items:baseline;gap:6px;color:var(--mute);font-size:13px;white-space:nowrap}
+.pbar{height:6px;background:var(--steel);border-radius:3px;overflow:hidden}
+.pbar i{display:block;height:100%;background:var(--ink)}
+.pbar i.chg{background:var(--blue)}
+.vrow{display:flex;align-items:center;gap:8px;font-size:13px;white-space:nowrap}
+.vb{position:relative;height:8px;background:var(--val);box-shadow:inset 0 0 0 1px var(--line);border-radius:4px;flex:1;min-width:60px}
+.vb .band{position:absolute;top:0;bottom:0;background:var(--greenbg);border:1px solid var(--green);border-radius:3px}
+.vb .mk{position:absolute;top:-3px;width:3px;height:14px;background:var(--ink);transform:translateX(-50%);border-radius:1px}
+.vb .mk.bad{background:var(--red);width:4px}
+.vb.lg{height:14px}
+.vb.lg .mk{top:-4px;height:22px}
+.chips{display:flex;flex-wrap:wrap;gap:4px;align-items:center}
+.chip{display:inline-flex;align-items:center;padding:1px 7px;border-radius:3px;font-size:13px;background:var(--steel);white-space:nowrap}
+.chip.ok{background:var(--greenbg);color:var(--green)}
+.chip.bad{background:var(--redbg);color:var(--red);font-weight:600;box-shadow:inset 0 0 0 1px var(--red)}
+.chip.warn{background:var(--amberbg);color:var(--red);font-weight:600}
+.chip.info{background:var(--bluebg);color:var(--blue)}
+.bk{display:inline-flex;gap:3px;margin-left:auto;align-items:center}
+.bk i{width:10px;height:10px;border:1.5px solid var(--ink);background:var(--ink);display:block}
+.bk i.o{background:transparent}
+.bk i.t{border-color:var(--red);background:transparent;animation:blink 1s steps(2,start) infinite}
+@keyframes blink{50%{background:var(--red)}}
+.attn{display:flex;flex-direction:column;gap:8px}
+.ai{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;padding:9px 10px;border:1px solid var(--line);border-radius:5px;text-decoration:none;color:inherit;background:var(--panel)}
+.ai:hover{border-color:var(--ink)}
+.ai .s{grid-row:span 2;align-self:start}
+.ai .d{color:var(--mute);font-size:13px;grid-column:2}
+.sev{font-size:13px;font-weight:600;padding:1px 7px;border-radius:3px;white-space:nowrap;display:inline-block}
+.sev.Critical{background:var(--red);color:#fff}
+.sev.High{background:var(--val);color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.sev.Medium{background:var(--bluebg);color:var(--ink)}
+.sev.Low{background:var(--steel);color:var(--mute)}
+.scroll{overflow-x:auto}
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{background:var(--hdr);text-align:left;font-weight:600;color:var(--mute);font-size:13px;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl td{background:var(--val);padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl tr.unack td:first-child{box-shadow:inset 4px 0 var(--red)}
+.tbl tr.clr td{color:var(--mute)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.mono{font-family:var(--font);font-size:13px;color:var(--mute)}
+.red{color:var(--red);font-weight:600}
+.amb{color:var(--red);font-weight:600}
+.grn{color:var(--green)}
+.mut{color:var(--mute)}
+.btn{text-decoration:none;display:inline-flex;align-items:center;font:inherit;font-weight:600;font-size:13px;padding:6px 12px;border-radius:5px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;min-height:34px;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.redb{background:var(--red);color:#fff;border-color:var(--red)}
+.btn.sm{padding:3px 9px;min-height:30px}
+input,select,textarea{font:inherit;font-size:16px;padding:8px 10px;border:1px solid var(--line);border-radius:5px;background:var(--panel);color:var(--ink);width:100%}
+textarea{min-height:84px;resize:vertical}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+.fgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fgrid .w{grid-column:1/-1}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.stack3{display:grid;gap:16px}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:16px;overflow-x:auto}
+.tabs button{font:inherit;font-weight:500;background:none;border:0;border-bottom:3px solid transparent;padding:9px 14px;cursor:pointer;color:var(--mute);white-space:nowrap}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:600}
+.sitehead{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-end;justify-content:space-between;margin-bottom:14px}
+.sitehead select{width:auto;font:600 26px/1.1 var(--font);letter-spacing:-.02em;border:0;padding:0 26px 0 0;background:transparent;max-width:100%}
+.fig{position:relative;min-height:340px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig.ol{min-height:400px}
+svg text{font:13px var(--font);fill:var(--ink);paint-order:stroke;stroke:var(--panel);stroke-width:4px}
+.units{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px}
+.u{border:1px solid var(--line);border-radius:4px;padding:5px 7px;font-size:13px;line-height:1.3}
+.u b{display:block;font-weight:600}
+.u span{color:var(--mute);font-variant-numeric:tabular-nums}
+.u.fault{background:var(--redbg);border-color:var(--red)}
+.u.fault span{color:var(--red)}
+.u.off{background:var(--steel)}
+.u.curt{background:var(--bluebg);border-color:var(--blue)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin-bottom:10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;border:1px solid var(--line)}
+.dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0}
+.dl dt{color:var(--mute)}
+.dl dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.pcgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.note{font-size:13px;color:var(--mute);border-left:3px solid var(--line);padding:4px 10px;margin:12px 0 0}
+.gantt{display:grid;grid-template-columns:180px minmax(0,1fr);font-size:13px}
+.gantt .gh{background:var(--hdr);display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-bottom:1px solid var(--line)}
+.gantt .gh div{padding:6px;color:var(--mute);border-left:1px solid var(--line)}
+.gantt .gh div.td{color:var(--ink);font-weight:700}
+.gantt .gl{background:var(--lbl);padding:8px 8px 8px 0;border-bottom:1px solid var(--line);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gantt .gl small{display:block;color:var(--mute)}
+.gantt .gt{position:relative;border-bottom:1px solid var(--line);background:repeating-linear-gradient(90deg,transparent 0,transparent calc(100%/7 - 1px),var(--line) calc(100%/7 - 1px),var(--line) calc(100%/7))}
+.gbar{position:absolute;top:9px;bottom:9px;border-radius:4px;padding:0 8px;display:flex;align-items:center;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff;background:var(--ink)}
+.gbar.Approved{background:var(--ink);color:var(--bg)}
+.gbar.Active{background:var(--amber);color:#ffffff}
+.gbar.Pending{background:repeating-linear-gradient(135deg,var(--panel) 0 6px,var(--steel) 6px 12px);color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--ink)}
+.gbar.Forced{background:var(--red);color:#fff}
+.gbar.Rejected{display:none}
+.gnow{position:absolute;top:0;bottom:0;width:2px;background:var(--red);z-index:1}
+.req{border:1px solid var(--line);border-radius:5px;padding:10px 12px;display:grid;gap:4px}
+.req .rh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:center}
+.req .acts{display:flex;gap:6px;margin-top:4px}
+.pill{font-size:13px;font-weight:600;padding:1px 8px;border-radius:10px;white-space:nowrap}
+.pill.Pending{background:var(--amberbg);color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.pill.Approved{background:var(--greenbg);color:var(--green)}
+.pill.Active{background:var(--bluebg);color:var(--blue)}
+.pill.Rejected{background:var(--steel);color:var(--mute)}
+.pill.Complete{background:var(--steel);color:var(--mute)}
+.digest{font:13px/1.6 var(--font);white-space:pre-wrap;background:var(--sum);border-radius:5px;padding:12px 14px;margin:0;overflow-wrap:anywhere}
+.ti{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.ti:last-child{border-bottom:0}
+.ti.done{opacity:.5}
+.ti.done .tt{text-decoration:line-through}
+.ti .tm{grid-column:2;color:var(--mute);font-size:13px;display:flex;flex-wrap:wrap;gap:4px 12px}
+.ti input[type=checkbox]{width:18px;height:18px;margin-top:2px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--ink);white-space:nowrap}
+.chk input{width:18px;height:18px}
+.addrow{display:grid;grid-template-columns:minmax(0,1fr) 150px 110px 90px auto;gap:8px;margin-top:12px}
+.addrow input,.addrow select{font-size:14px;padding:7px 8px}
+.summ{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.summ li{display:flex;gap:8px;align-items:baseline}
+.msg{font-size:13px;margin-top:8px;min-height:18px}
+dialog{border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:20px;width:min(480px,92vw)}
+dialog::backdrop{background:rgb(58 58 58/.5)}
+dialog h2{margin-bottom:6px}
+dialog p{margin:0 0 12px;color:var(--mute)}
+.dacts{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:6px;font-weight:500;z-index:9;max-width:min(560px,92vw)}
+.foot{color:var(--mute);font-size:13px;margin-top:20px}
+@media(max-width:1150px){.fl{grid-template-columns:minmax(0,1fr)}.fl .attn{order:-1}.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:900px){.app{grid-template-columns:minmax(0,1fr)}.side{flex-direction:row;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);padding:6px max(10px,env(safe-area-inset-left,0px))}.side .grp,.side .foot,.side span.nl{display:none}.side a{flex:none}.tstat{display:none}}
+@media(max-width:600px){h1{font-size:26px}.fgrid{grid-template-columns:minmax(0,1fr)}.gantt{grid-template-columns:110px minmax(0,1fr)}.gantt .gh div{padding:4px 2px;font-size:13px;overflow:hidden}.addrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.addrow input:first-child{grid-column:1/-1}.tbl{font-size:13px}.tbl th,.tbl td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 4px}.stack td::before{content:attr(data-l);color:var(--mute);font-weight:500}.stack tr.unack{box-shadow:inset 4px 0 var(--red);padding-left:8px}.stack tr.unack td:first-child{box-shadow:none}.clock{font-size:15px}.sitehead select{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.card.trip,.bk i.t{animation:none}}
+
+button,input,select,textarea,svg text{font-family:var(--font)}
+
+/* ---------- clean redesign layer: brand colors only (red #C44827, #3a3a3a, #555555, #e0dddc, #ebe9e8, #faf9f9, #dbd8d7, white) ---------- */
+:root{--bg:#faf9f9;--r:12px;--sh:0 1px 2px rgba(58,58,58,.06),0 4px 14px rgba(58,58,58,.05)}
+body{font-size:15px;line-height:1.5}
+h1{font-size:30px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:18px;font-weight:700}
+.sub{font-size:15px}
+.top{padding-top:12px;padding-bottom:12px;gap:10px 22px}
+.brand{font-size:19px}
+.clock{font-size:16px;color:var(--mute)}
+.tstat{font-size:14px;gap:20px}
+.banner{font-size:14px;padding-top:10px;padding-bottom:10px}
+.banner .btn{font-weight:700}
+main{padding:28px max(3vw,16px) 56px;padding-right:max(3vw,16px,env(safe-area-inset-right,0px))}
+.side{background:var(--panel);padding:20px 12px;gap:4px}
+.side a{justify-content:flex-start;gap:12px;padding:10px 12px;border-radius:8px;font-weight:400;font-size:15px}
+.side a svg{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.side a .cnt{margin-left:auto}
+.side a:hover{background:var(--val)}
+.side a.on{background:var(--lbl);color:var(--ink);font-weight:700;box-shadow:inset 3px 0 var(--red)}
+.side .cnt.n{background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.side .grp{padding-top:22px}
+.side span.nl{padding:8px 12px;font-size:14px}
+.panel{border-radius:var(--r);box-shadow:var(--sh);padding:18px 20px}
+.btn{border-radius:8px;min-height:38px;padding:8px 15px;font-size:14px}
+.btn.sm{min-height:32px;padding:4px 11px;font-size:13px}
+.seg{border-radius:8px}
+.seg button{padding:7px 14px;font-size:14px}
+input,select,textarea{border-radius:8px}
+.ctrls select{border-radius:8px;min-height:38px;font-size:14px;padding:7px 10px}
+.kpis{border-radius:var(--r)}
+.kpi{padding:14px 18px}
+.tbl th{padding:11px 10px}
+.tbl td{padding:12px 10px}
+.nx{font-size:13px;color:var(--mute);margin-top:4px;max-width:520px;line-height:1.4}
+.tabs button{padding:11px 16px;font-size:15px}
+.tabs button.on{border-bottom-color:var(--red)}
+.req{border-radius:10px;padding:12px 14px}
+.ai{border-radius:10px}
+.hero{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:20px}
+.hero h1{font-size:34px;line-height:1.15}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--sum);border-radius:var(--r);margin-bottom:32px;overflow:hidden}
+.stat{padding:18px 22px;border-left:1px solid var(--val)}
+.stat:first-child{border-left:0}
+.stat .l{font-size:14px;color:var(--mute)}
+.stat .v{font-size:34px;font-weight:700;line-height:1.15;white-space:nowrap;margin-top:2px}
+.stat .v small{font-size:15px;font-weight:400;color:var(--mute)}
+.stat .v.red{color:var(--red)}
+.stat .d{font-size:13px;color:var(--mute);margin-top:4px}
+.stat .pbar{margin-top:10px;background:var(--val)}
+.sec{display:flex;align-items:center;gap:10px;font-size:20px;margin:0 0 14px}
+.sec .n{font-size:13px;background:var(--red);color:#ffffff;border-radius:10px;padding:1px 9px;line-height:20px}
+.sechd{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;margin:36px 0 14px}
+.sechd .sec{margin:0}
+.incs{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.inc{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px 18px;display:flex;flex-direction:column;gap:8px}
+.inc.Critical{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red),var(--sh)}
+.inc-top{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.inc h3{margin:0;font-size:19px;font-weight:700;line-height:1.25}
+.inc .what{margin:0;font-size:15px}
+.inc.Critical .what{color:var(--red);font-weight:700}
+.inc .todo{margin:0;font-size:14px;color:var(--mute);background:var(--val);border-radius:8px;padding:10px 12px;line-height:1.45}
+.inc .todo b{color:var(--ink)}
+.inc-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:auto;padding-top:6px}
+.ackd{font-size:13px;color:var(--mute)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:12px}
+.tile{display:flex;flex-direction:column;gap:8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;text-decoration:none;color:inherit;box-shadow:var(--sh);transition:border-color .15s,transform .15s}
+.tile:hover{border-color:var(--mute);transform:translateY(-1px)}
+.tile.trip,.tile.crit{border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red),var(--sh)}
+.tile.trip{animation:flash 1.2s steps(2,start) infinite}
+.tile.warn{border-color:var(--red)}
+.tile.comms{border-style:dashed}
+.tile.comms .big{color:var(--mute)}
+.t1{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.t1 b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t2{display:flex;align-items:baseline;gap:6px;white-space:nowrap;overflow:hidden}
+.t2 .big{font-size:26px;font-weight:700}
+.t2 span:last-child{font-size:13px;color:var(--mute);overflow:hidden;text-overflow:ellipsis}
+.t3{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute);min-height:20px}
+.t3.bad{color:var(--red);font-weight:700}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--line);flex:none}
+.dot.trip,.dot.crit,.dot.warn{background:var(--red)}
+.dot.outage{background:var(--mute)}
+.tile .meta{font-size:13px}
+@media(max-width:1000px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat:nth-child(3){border-left:0}.stat:nth-child(n+3){border-top:1px solid var(--val)}}
+@media(max-width:900px){.side a{font-size:14px;gap:8px}.side a svg{width:17px;height:17px}}
+@media(max-width:600px){.hero h1{font-size:27px}.stat .v{font-size:28px}.stat{padding:14px 16px}main{padding-top:20px}}
+@media(prefers-reduced-motion:reduce){.tile.trip{animation:none}.tile{transition:none}}
+.tbl .mono{font-size:13px;margin-top:3px}
+.tbl .mono::before{content:'Site tag: ';color:var(--mute)}
+.tbl td a{white-space:nowrap}
+
+/* ---------- early previews ---------- */
+.side a i.pv{margin-left:auto;font-style:normal;font-size:13px;color:var(--mute);box-shadow:inset 0 0 0 1px var(--line);border-radius:4px;padding:0 6px}
+.sogrid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:16px;align-items:start}
+.solist{display:grid;gap:10px}
+.req.so{background:var(--panel);font:inherit;color:inherit;text-align:left;cursor:pointer;box-shadow:var(--sh)}
+.req.so:hover{border-color:var(--mute)}
+.req.so.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink),var(--sh)}
+.req.so .mut{font-size:13px}
+.tbl tr.sdone td{color:var(--mute)}
+.tbl tr.snext td{font-weight:700;background:var(--lbl)}
+.tbl tr.snext td:first-child{box-shadow:inset 4px 0 var(--red)}
+.docgrid{display:grid;grid-template-columns:240px minmax(0,1fr);gap:16px;align-items:start}
+.cats{display:grid;gap:2px;padding:10px}
+.cats button{display:flex;justify-content:space-between;gap:8px;font:inherit;font-size:15px;color:var(--ink);background:none;border:0;border-radius:8px;padding:9px 12px;cursor:pointer;text-align:left}
+.cats button:hover{background:var(--val)}
+.cats button.on{background:var(--lbl);font-weight:700;box-shadow:inset 3px 0 var(--red)}
+.doclist{display:grid}
+.doc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;font:inherit;color:inherit;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 6px;cursor:pointer}
+.doc:hover{background:var(--val)}
+.doc .ft{font-size:13px;font-weight:700;color:var(--mute);background:var(--lbl);border-radius:6px;padding:6px 0;width:52px;text-align:center}
+.doc .dn{display:grid;min-width:0}
+.doc .dn b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc .dn .mut{font-size:13px}
+.doc>.mut{font-size:13px;white-space:nowrap}
+@media(max-width:1000px){.sogrid,.docgrid{grid-template-columns:minmax(0,1fr)}.cats{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}}
+@media(max-width:600px){.doc{grid-template-columns:auto minmax(0,1fr)}.doc>.mut{grid-column:2}}
+
+/* ---------- fleet page filters ---------- */
+.filterbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:10px 12px;margin-bottom:16px}
+.filterbar select{width:auto;font-size:14px;padding:7px 10px;min-height:38px;border-radius:8px}
+.filterbar .btn{margin-left:auto}
+.sec .n.gray{background:var(--lbl);color:var(--ink)}
+@media(max-width:600px){.filterbar select{flex:1 1 140px}.filterbar .btn{margin-left:0}}
+
+/* ---------- alarm page ---------- */
+.fb-break{flex-basis:100%;height:0}
+.fb-search{flex:1 1 240px;width:auto;font-size:15px;padding:8px 12px;min-height:38px}
+.sevtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:28px}
+.sevt{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;gap:4px 12px;align-items:center;text-align:left;font:inherit;color:inherit;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px 16px;cursor:pointer;transition:border-color .15s}
+.sevt .sev{grid-row:span 2;align-self:start;margin-top:4px}
+.sevt b{font-size:30px;line-height:1.1}
+.sevt .mut{font-size:13px}
+.sevt:hover{border-color:var(--mute)}
+.sevt.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink),var(--sh)}
+.alist{display:grid;gap:10px;margin-bottom:28px}
+.arow{display:grid;grid-template-columns:92px minmax(0,1fr) 72px 104px 74px 150px;gap:6px 18px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:14px 18px}
+.arow.un{box-shadow:inset 4px 0 var(--red),var(--sh)}
+.arow.un.Critical{border-color:var(--red);box-shadow:inset 4px 0 var(--red),inset 0 0 0 1px var(--red),var(--sh)}
+.arow.clr{background:var(--val);box-shadow:none}
+.arow.clr .ar-t,.arow.clr b{color:var(--mute)}
+.ar-sev{align-self:start;padding-top:2px}
+.ar-k b .red,.ar-k b.red{font-size:15px}
+.ar-t{font-size:16px;font-weight:700}
+.ar-site{font-size:14px;margin-top:2px}
+.ar-site a{font-weight:700}
+.ar-next{font-size:14px;color:var(--mute);background:var(--val);border-radius:8px;padding:8px 10px;margin-top:8px;line-height:1.45}
+.ar-next b{color:var(--ink);margin-right:6px}
+.ar-tag{font-size:13px;color:var(--mute);margin-top:6px}
+.ar-tag span{color:var(--ink);background:var(--lbl);border-radius:4px;padding:1px 6px;margin-left:4px}
+.ar-note{font-size:14px;margin-top:6px}
+.ar-k{display:grid;gap:2px}
+.ar-k span{font-size:13px;color:var(--mute)}
+.ar-k b{font-size:15px}
+.ar-act{justify-self:end}
+.empty{display:grid;gap:4px;text-align:center;padding:36px}
+@media(max-width:1100px){.arow{grid-template-columns:92px minmax(0,1fr) repeat(3,auto);}.ar-act{grid-column:2/-1;justify-self:start}}
+@media(max-width:700px){.sevtiles{grid-template-columns:repeat(2,minmax(0,1fr))}.arow{grid-template-columns:repeat(3,minmax(0,1fr));padding:14px}.ar-sev,.ar-main,.ar-act{grid-column:1/-1}}
+</style>
+
+<div class="app">
+  <header class="top">
+    <div class="brand"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="3" fill="none" stroke="#3a3a3a" stroke-width="2"/><path d="M5 14l4-5 3 3 5-6" fill="none" stroke="#C44827" stroke-width="2.2"/></svg>ROCC Console</div>
+    <div class="clock" data-clock>--:--:--</div>
+    <div class="tstat" id="tstat"></div>
+    <div class="tright">
+      <button class="horn" id="horn" data-act="horn" title="Audible alarm for unacknowledged criticals">Arm horn</button>
+      <div class="seg" role="group" aria-label="Role"><button data-act="role" data-v="operator" class="on">Operator</button><button data-act="role" data-v="manager">Manager</button></div>
+    </div>
+  </header>
+  <div class="banner" id="banner" hidden></div>
+  <nav class="side" id="side"></nav>
+  <main id="main"></main>
+</div>
+
+<dialog id="dlg">
+  <h2 id="dlgT"></h2>
+  <p id="dlgB"></p>
+  <textarea id="dlgN" placeholder="Note (what you checked, who you called, next step)"></textarea>
+  <div class="msg red" id="dlgE"></div>
+  <div class="dacts"><button class="btn" id="dlgC">Cancel</button><button class="btn pri" id="dlgO">Confirm</button></div>
+</dialog>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let seed=20261130;
+const R=()=>(seed=seed*16807%2147483647)/2147483647;
+const MIN=60000,HR=3600000,DAY=86400000;
+const t0=new Date();t0.setHours(13,40,0,0);
+const SIM0=t0.getTime(),LOAD=Date.now();
+const now=()=>SIM0+(Date.now()-LOAD);
+const at=(d,h,m=0)=>{const x=new Date(SIM0);x.setDate(x.getDate()+d);x.setHours(h,m,0,0);return x.getTime()};
+const hm=ms=>new Date(ms).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'});
+const hms=ms=>new Date(ms).toLocaleTimeString('en-GB');
+const dshort=ms=>new Date(ms).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+const dt=ms=>dshort(ms)+' '+hm(ms);
+const dur=ms=>{let s=Math.max(0,Math.floor(ms/1000));const h=Math.floor(s/3600);s%=3600;const m=Math.floor(s/60);s%=60;return h?`${h}h ${String(m).padStart(2,'0')}m`:`${m}m ${String(s).padStart(2,'0')}s`};
+const SEVR={Critical:0,High:1,Medium:2,Low:3};
+
+/* ---------- fleet: plants and ratings from the Utility Site Cheatsheet; POI kV, voltage band, SCADA and live values are simulated ---------- */
+const FLEET=[
+['Nuveen','Files','Darin Wade','3016.47.001',145,164.36,null,'PV','Itasca, TX','Sungrow','8/29/2023',85,80],
+['Nuveen','SOL','John Powers','3016.47.002',100.1,134.87,null,'PV','Falls County, TX','PE','2/27/2024',85,80],
+['Nuveen','Crown','John Powers','3016.47.003',100.1,135.96,null,'PV','Falls County, TX','PE','1/5/2024',85,80],
+['CIP','Misae','Trey Mayer','3016.17.001',241.95,326.81,null,'PV','Childress, TX','TMEIC','12/27/2021',85,70],
+['CIP','Fighting Jays','Rob Scates','3016.17.002',256.2,476.87,null,'PV','Guy, TX','TMEIC','6/28/2022',75,75],
+['Clenera','Apex','Austin Littlejohn','3016.38.021',78,104.8,null,'PV','Dillon, MT','Chint','7/21/2023',75,75],
+['Clenera','Atrisco PV','Donald Jenks','3016.38.022',300,364,null,'PV','Bernalillo, NM','Sungrow','11/2024',75,75],
+['Clenera','Atrisco BESS','Donald Jenks','3016.38.023',null,null,1200,'BESS','Bernalillo, NM','Tesla MP','11/2024',null,null],
+['Clenera','Quail Ranch PV','Brian Atienzo','3016.38.024',null,null,null,'PV','Bernalillo, NM','Sungrow','12/23/2025',null,null],
+['Clenera','Quail Ranch BESS','Brian Atienzo','3016.38.025',100,null,400,'BESS','Bernalillo, NM','Delta','2/20/2026',null,null],
+['LSBP','Oxbow','John Michael','3016.50.001',300,346.53,null,'PV','Ventress, LA','PE','5/20/2024',85,80],
+['LSBP','Arche','Brad Calvin','3016.50.002',107,135.2,null,'PV','Fayette, OH','PE','1/9/2024',85,80],
+['LSBP','Peacock','Brent Steele','3016.50.003',150,187,null,'PV','Corpus Christi, TX','PE','7/17/2025',85,80],
+['LSBP','Jones City 1','Wendal Elam','3016.50.013',216,269,null,'PV','Hamlin, TX','Siemens','',null,null],
+['LSBP','Jones City 2','Wendal Elam','3016.50.014',185,231,null,'PV','Hamlin, TX','Siemens','',null,null],
+['LSBP','Juliet','Brad Calvin','3016.50.015',610,780,null,'PV','Weston, OH','PE','',null,null],
+['National Grid','Yellowbud','Cody Stamper','3016.48.001',274,351.8,null,'PV','Williamsport, OH','Sungrow','5/8/2023',350,90],
+['National Grid','Copperhead','Wes Christner','3016.48.002',172.2,197.98,null,'PV/BESS','Riesel, TX','PE','7/22/2024',350,90],
+['National Grid','Wild Springs','Dayne Mailloux','3016.48.003',128,163.36,null,'PV','Rapid Springs, SD','Sungrow','6/28/2024',350,90],
+['National Grid','Ross','Chris Spears','3016.48.004',120,155,null,'PV','Ross, OH','Sungrow','2/10/2025',350,90],
+['National Grid','Fayette','Chris Spears','3016.48.005',47.5,65,null,'PV','Fayette, OH','Sungrow','2/10/2025',350,90],
+['National Grid','Unbridled','Cody Wilson','3016.48.006',160,209,null,'PV','Robards, KY','Sungrow','3/20/2025',350,90],
+['Plus Power','Sierra Estrella','','3016.55.001',250,null,1000,'BESS','Avondale, AZ','Tesla MP','5/24/2024',null,null],
+['Plus Power','Superstition','','3016.55.002',90,null,360,'BESS','Gilbert, AZ','Tesla MP','7/19/2024',null,null],
+['Stellar','Wapello','Adam Allworth','3016.63.001',100,127.82,null,'PV','Wapello, IA','Sungrow','12/1/2020',75,75],
+['Peregrine','Wizard','Nick Manrique','3016.64.001',null,null,300,'BESS','League City, TX','PE','4/27/2026',null,null],
+['Spearmint','Seven Flags','Ricardo Hinojosa','3016.69.001',100,null,null,'BESS','Laredo, TX','Sungrow','11/21/2025',null,null],
+['Spearmint','Tierra Seca','Ricardo Hinojosa','3016.69.002',100,null,null,'BESS','Del Rio, TX','Sungrow','',null,null],
+['Gridstor','Evelyn','Storm Puszewski','3016.68.001',null,null,440,'BESS','Dickinson, TX','','9/1/2025',null,null],
+['Toyota / Eurus','Norton','Devin Martinez','3016.70.001',125,159.32,null,'PV','Bronte, TX','Sungrow','10/16/2025',75,80]];
+const OWNER={'Nuveen':'Eric Johnson','CIP':'Chris Gray','Clenera':'','LSBP':'Mike Campbell','National Grid':'Eric Johnson','Plus Power':'Gloria Holloway','Stellar':'Mike Campbell','Peregrine':'Gloria Holloway','Spearmint':'Gloria Holloway','Gridstor':'Gloria Holloway','Toyota / Eurus':'Chris Gray'};
+const REG={TX:'ERCOT',OH:'PJM',LA:'MISO',KY:'MISO',IA:'MISO',SD:'SPP',MT:'WECC',NM:'WECC',AZ:'WECC'};
+const sites=FLEET.map(([cust,name,contact,sfid,ac,dc,mwh,type,loc,inv,ccc,poa,pi],i)=>{
+  const bess=type==='BESS',capEst=ac==null,cap=ac??(mwh?Math.round(mwh/4):100),kv=cap>=240?345:cap>=100?138:115;
+  const target=+(kv*1.01).toFixed(1),dev=+(kv*.015).toFixed(1),nf=3+Math.floor(R()*3),nu=Math.min(36,Math.max(6,Math.round(cap/(bess?8:7))));
+  const pre=inv==='Tesla MP'?'MP-':bess?'PCS-':'INV-';
+  const hmi=cust==='Clenera'?'RDP · Radeon Gen':name==='Norton'?'RDP · NorCal':['Ignition','Fractal','Ignition','Ignition'][i%4];
+  return{id:i+1,name,cust,owner:OWNER[cust]||'',contact,sfid,dc,mwh,type:type==='PV/BESS'?'PV+BESS':type,loc,inv,ccc,poa,pi,capEst,bess,iso:REG[loc.split(', ')[1]]||'n/a',kv,cap,target,dev,lo:+(target-dev).toFixed(1),hi:+(target+dev).toFixed(1),hmi,ip:`10.${40+i}.3.12`,
+    mwT:bess?cap*(R()*.9-.3):cap*(.62+R()*.22),poiT:target+(R()-.5)*dev*.7,soc:bess?Math.round(30+R()*60):null,irr:bess?null:Math.round(720+R()*200),
+    avrEn:true,avrAuto:true,remote:true,curt:false,comms:true,bpT:0,udsp:null,
+    breakers:[{id:'52-M1',closed:true}].concat(Array.from({length:nf},(_,k)=>({id:'52-F'+(k+1),closed:true,f:k}))),
+    units:Array.from({length:nu},(_,k)=>({id:pre+String(k+1).padStart(2,'0'),f:k%nf,st:R()<.012?'fault':'run'}))}});
+const S=id=>sites[id-1];
+const N=n=>sites.find(s=>s.name===n);
+const DEF=N('Jones City 1').id;
+/* scenarios */
+{const s=N('Yellowbud');s.remote=false;s.lrSince=SIM0-18*MIN}
+{const s=N('Oxbow');s.avrAuto=false;s.avrSince=SIM0-6*MIN}
+{const s=N('Fighting Jays');s.poiT=s.hi+1.6;s.oobSince=SIM0-9*MIN}
+{const s=N('Jones City 1'),b=s.breakers[3];b.closed=false;b.trip=true;b.since=SIM0-7*MIN;s.mwT*=.7;s.units.forEach(u=>{if(u.f===2)u.st='off'})}
+{const s=N('Crown'),b=s.breakers[3];b.closed=false;b.planned=true;b.since=at(0,7);s.units.forEach(u=>{if(u.f===2)u.st='off'})}
+{const s=N('Seven Flags');s.comms=false;s.commsSince=SIM0-4*MIN}
+{const s=N('Misae');s.curt=true;s.curtSince=SIM0-41*MIN;s.mwT=s.cap*.5;s.units.forEach((u,k)=>{if(k%2)u.st='curt'})}
+{const s=N('Tierra Seca');s.mwT=s.cap*.55;s.bpT=.09;s.bpSince=SIM0-12*MIN}
+N('Norton').units[3].st='fault';
+sites.forEach(s=>{if(s.iso==='ERCOT')s.udsp=+(s.mwT/(1-s.bpT)).toFixed(1);if(s.curt)s.udsp=+(s.cap*.5).toFixed(1)});
+function jitter(first){sites.forEach(s=>{if(!s.comms&&!first)return;s.mw=s.mwT+(R()-.5)*s.cap*.012;s.mvar=s.cap*.06+(R()-.5)*s.cap*.02;s.poi=s.poiT+(R()-.5)*s.dev*.12;if(s.irr)s.irr=Math.max(0,s.irr+Math.round((R()-.5)*14))})}
+jitter(true);
+const oob=s=>s.poi<s.lo||s.poi>s.hi;
+const bpdev=s=>s.udsp==null?0:Math.abs(s.udsp-s.mw)/Math.max(1,Math.abs(s.udsp))*100;
+
+/* ---------- alarm standard ---------- */
+const STD={
+BKR_OPEN:{name:'Breaker open (unplanned)',sev:'Critical',resp:'Confirm no planned switching. Call site tech. Do not reclose until cause is known.'},
+AVR_LOCAL:{name:'AVR in local',sev:'Critical',resp:'Get AVR back to remote within 30 minutes or it becomes a NERC violation. Call site.'},
+AVR_MANUAL:{name:'AVR not in automatic',sev:'Critical',resp:'Restore automatic voltage control. Notify TO if voltage schedule cannot be held.'},
+POI_OOB:{name:'POI voltage outside schedule',sev:'High',resp:'Call the transmission operator. Log approval to remain outside band or correct.'},
+COMMS:{name:'Site communications lost',sev:'High',resp:'Check tunnel and backup tunnel. Call site to confirm plant status by phone.'},
+BP_DEV:{name:'Basepoint deviation',sev:'High',resp:'Compare UDSP to POI output. Notify QSE if deviation persists past 5 minutes.'},
+CURT:{name:'Curtailment flag active',sev:'Medium',resp:'Confirm the curtailment setpoint was applied and output follows UDSP.'},
+INV_FLT:{name:'Inverter / PCS fault',sev:'Medium',resp:'Check fault code in HMI. Create work order if not cleared by reset.'},
+XFMR_TEMP:{name:'MPT oil temperature high',sev:'Medium',resp:'Check cooling fans and load. Escalate at stage 2. Long lead-time equipment.'},
+TRK_STOW:{name:'Tracker wind stow',sev:'Low',resp:'Informational. Confirm trackers return when wind drops.'},
+UPS:{name:'Substation UPS on battery',sev:'Low',resp:'Confirm station service. Dispatch tech if over 1 hour.'}};
+const RAW={
+BKR_OPEN:e=>[`${e}.STATUS = 0`,`${e} TRIP`,`FDR BKR ${e.replace(/\D/g,'')} OPEN ALM`],
+AVR_LOCAL:()=>['AVR_LR = LOCAL','PPC LOC/REM SW LOCAL','VoltReg Local Ctrl'],
+AVR_MANUAL:()=>['AVR_AUTO_EN = 0','PPC AVR MANUAL','VR Auto Disabled'],
+POI_OOB:()=>['POI_KV_HI_ALM','HV BUS OVERVOLT','V_SCHED DEV'],
+COMMS:()=>['RTU COMM FAIL','OPC UA BAD QUALITY','Site Link Down'],
+BP_DEV:()=>['BP_DEV > 5%','UDSP DEVIATION ALM','Basept Dev Hi'],
+CURT:()=>['CURT_FLAG = 1','ERCOT CURTAIL ACTIVE','Curtail Cmd Rcvd'],
+INV_FLT:e=>[`${e} FAULT`,`${e}.FLT_CODE != 0`,`${e} Trip Alm`],
+XFMR_TEMP:()=>['MPT OIL TEMP HI','XFMR1 TOP OIL ALM','GSU Temp Stage 1'],
+TRK_STOW:()=>['TRK WIND STOW','NCU STOW ACTIVE','Tracker Safe Pos'],
+UPS:()=>['UPS ON BATT','DC SYS AC FAIL','Sub UPS Alarm']};
+let AID=1;const alarms=[];
+function addA(sid,k,eq,ago,o={}){const s=S(sid);alarms.push({id:AID++,sid,k,eq,raw:RAW[k](eq)[s.id%3],sev:STD[k].sev,t:SIM0-ago*MIN,state:'Active',acked:false,loss:0,...o})}
+const I=n=>N(n).id;
+addA(I('Jones City 1'),'BKR_OPEN','52-F3',7,{loss:+(N('Jones City 1').mwT*.43).toFixed(1)});
+addA(I('Yellowbud'),'AVR_LOCAL','PPC',18,{acked:true,ackBy:'M. Reyes',ackAt:SIM0-15*MIN,note:'Site tech has AVR in local for relay testing. Expect remote by 14:00.'});
+addA(I('Oxbow'),'AVR_MANUAL','PPC',6);
+addA(I('Fighting Jays'),'POI_OOB','POI',9);
+addA(I('Seven Flags'),'COMMS','RTU',4);
+addA(I('Tierra Seca'),'BP_DEV','POI',12,{acked:true,ackBy:'T. Brooks',ackAt:SIM0-10*MIN,note:'QSE aware. PCS-03 derated.',loss:+(N('Tierra Seca').udsp-N('Tierra Seca').mwT).toFixed(1)});
+addA(I('Misae'),'CURT','PPC',41,{acked:true,ackBy:'M. Reyes',ackAt:SIM0-39*MIN,note:'ERCOT curtailment via QSE, expected until 16:00.'});
+addA(I('Juliet'),'XFMR_TEMP','MPT',25);
+addA(I('Norton'),'INV_FLT','INV-04',140,{acked:true,ackBy:'T. Brooks',ackAt:SIM0-130*MIN,note:'Forced outage logged. Salesforce WO 48213.',loss:3.4});
+sites.forEach(s=>s.units.forEach(u=>{if(u.st==='fault'&&!(s.name==='Norton'&&u.id==='INV-04'))addA(s.id,'INV_FLT',u.id,Math.round(5+R()*90),{loss:+(2+R()*2).toFixed(1)})}));
+addA(I('Apex'),'TRK_STOW','NCU-2',190,{state:'Cleared',acked:true,ackBy:'T. Brooks',ackAt:SIM0-185*MIN,clearedAt:SIM0-150*MIN});
+addA(I('Arche'),'UPS','UPS-1',300,{state:'Cleared',acked:true,ackBy:'M. Reyes',ackAt:SIM0-295*MIN,clearedAt:SIM0-270*MIN});
+addA(I('SOL'),'BKR_OPEN','52-F1',420,{state:'Cleared',acked:true,ackBy:'M. Reyes',ackAt:SIM0-418*MIN,clearedAt:SIM0-380*MIN,note:'Planned switching per SO-1182.'});
+
+/* ---------- outages, turnover, logs ---------- */
+let OID=1;const outages=[];
+const addO=o=>outages.push({id:OID++,...o});
+addO({sid:I('Crown'),eq:'52-F3 (Feeder 3)',type:'Planned',start:at(0,7),end:at(1,17),mw:33,status:'Active',by:'John Powers',so:true,desc:'Feeder 3 cable termination repair. Switching order SO-1190.'});
+addO({sid:I('Norton'),eq:'INV-04',type:'Forced',start:at(-1,15,20),end:at(2,12),mw:3.4,status:'Active',by:'Devin Martinez',so:false,desc:'IGBT fault, replacement part on order.'});
+addO({sid:I('Ross'),eq:'MPT / GSU',type:'Planned',start:at(2,6),end:at(3,18),mw:N('Ross').cap,status:'Approved',by:'Chris Spears',so:true,desc:'Annual transformer testing and DGA sample. Full site outage.'});
+addO({sid:I('Superstition'),eq:'MP-07 to MP-09',type:'Planned',start:at(1,8),end:at(1,16),mw:12,status:'Pending',by:'Plus Power O&M',so:false,desc:'Megapack firmware update, one block at a time.'});
+addO({sid:I('Peacock'),eq:'52-M1 (Main)',type:'Planned',start:at(3,9),end:at(3,13),mw:N('Peacock').cap,status:'Pending',by:'Brent Steele',so:true,desc:'Relay settings change on main breaker. Requires site outage.'});
+addO({sid:I('Wapello'),eq:'Tracker NCU-3',type:'Planned',start:at(4,7),end:at(4,15),mw:12,status:'Approved',by:'Adam Allworth',so:false,desc:'Tracker controller replacement, rows 40–62 stowed flat.'});
+let TID=1;const items=[];
+const addT=o=>items.push({id:TID++,rev:false,done:false,...o});
+addT({pri:'High',sid:I('Jones City 1'),txt:'52-F3 tripped. Crew dispatched. Verify cause before any reclose.',due:SIM0+45*MIN});
+addT({pri:'High',sid:I('Yellowbud'),txt:'AVR in local for relay testing. Confirm back in remote before the 30-minute NERC limit.',due:N('Yellowbud').lrSince+30*MIN});
+addT({pri:'Medium',sid:I('Fighting Jays'),txt:'POI above schedule. TO call pending. Recheck after approval.',due:SIM0+3*HR});
+addT({pri:'Medium',sid:I('Seven Flags'),txt:'Comms lost. IT ticket opened with network team, backup tunnel down too.',due:SIM0+2*HR});
+addT({pri:'Low',sid:I('Norton'),txt:'INV-04 forced outage. Salesforce WO 48213 open, part ETA Thursday.',due:at(3,12)});
+const logs=[];
+const addL=(t,user,cat,sid,msg)=>logs.push({t,user,cat,sid,msg});
+addL(at(0,6),'T. Brooks','Turnover',null,'Night shift handed off to day shift. 3 open items accepted.');
+addL(at(0,7),'John Powers','Outage',I('Crown'),'Outage started: 52-F3 opened per SO-1190.');
+addL(at(0,9,2),'M. Reyes','Sweep',null,'Hourly substation sweep complete. 1 exception (Crown 52-F3, planned).');
+addL(at(0,12,58),'M. Reyes','Alarm',I('Misae'),'Acknowledged Curtailment flag active: ERCOT curtailment via QSE, expected until 16:00.');
+addL(at(0,13,2),'T. Brooks','Sweep',null,'Hourly substation sweep complete. 1 exception (Crown 52-F3, planned).');
+addL(SIM0-15*MIN,'M. Reyes','Alarm',I('Yellowbud'),'Acknowledged AVR in local: site tech has AVR in local for relay testing.');
+addL(SIM0-10*MIN,'T. Brooks','Alarm',I('Tierra Seca'),'Acknowledged Basepoint deviation: QSE aware. PCS-03 derated.');
+addL(SIM0-8*MIN,'T. Brooks','Voltage',I('Yellowbud'),'Called Cody Stamper re AVR local. ETA to remote 14:00.');
+addL(SIM0-3*MIN,'M. Reyes','Note',I('Jones City 1'),'Crew dispatched to Jones City 1 substation for 52-F3 trip.');
+let lastSweep=at(0,13,2);
+
+/* ---------- state ---------- */
+let role='operator',cur={v:'fleet',id:DEF},siteTab='overview';
+const ff={type:'All',iso:'All',cust:'All',st:'All'},af={view:'active',sev:'All',tags:false,q:'',type:'All',iso:'All',cust:'All',st:'All'},lf={cat:'All',q:''};
+let soSel=1;const df={cat:'All',sid:'All',q:''};
+const USER=()=>role==='manager'?'You (Manager)':'You (Operator)';
+const log=(cat,sid,msg)=>logs.push({t:now(),user:USER(),cat,sid,msg});
+
+function issues(s){const a=[];
+  if(!s.comms)a.push({sev:'High',k:'COMMS',txt:'Communications lost',since:s.commsSince});
+  s.breakers.forEach(b=>{if(!b.closed&&b.trip)a.push({sev:'Critical',k:'BKR_OPEN',txt:`${b.id} tripped open`,since:b.since,trip:true});else if(!b.closed)a.push({sev:'Low',txt:`${b.id} open, planned outage`,since:b.since,planned:true})});
+  if(!s.avrAuto)a.push({sev:'Critical',k:'AVR_MANUAL',txt:'AVR not in automatic',since:s.avrSince});
+  if(!s.remote)a.push({sev:'Critical',k:'AVR_LOCAL',txt:'AVR in local',since:s.lrSince});
+  if(s.comms&&oob(s))a.push({sev:'High',k:'POI_OOB',txt:`POI ${s.poi.toFixed(1)} kV ${s.poi>s.hi?'above':'below'} schedule`,since:s.oobSince});
+  if(s.comms&&bpdev(s)>5&&!s.curt)a.push({sev:'High',k:'BP_DEV',txt:`Basepoint deviation ${bpdev(s).toFixed(1)}%`,since:s.bpSince});
+  if(s.curt)a.push({sev:'Medium',k:'CURT',txt:'Curtailment active',since:s.curtSince});
+  return a.sort((x,y)=>SEVR[x.sev]-SEVR[y.sev])}
+function status(s){const a=issues(s);if(!s.comms)return'comms';if(a.some(x=>x.trip))return'trip';if(a.some(x=>x.sev==='Critical'))return'crit';if(a.some(x=>x.sev==='High'))return'warn';if(a.some(x=>x.planned))return'outage';return'ok'}
+const STR={trip:0,crit:1,warn:2,comms:2,outage:3,ok:4};
+const activeA=()=>alarms.filter(a=>a.state==='Active');
+const unackCrit=()=>activeA().filter(a=>!a.acked&&a.sev==='Critical');
+const avrBad=s=>!s.avrEn||!s.avrAuto||!s.remote;
+const pctPos=(v,lo,hi)=>{const span=hi-lo,mn=lo-span*.7,mx=hi+span*.7;return Math.max(0,Math.min(100,(v-mn)/(mx-mn)*100))};
+function vband(s,lg){const a=pctPos(s.lo,s.lo,s.hi),b=pctPos(s.hi,s.lo,s.hi),c=pctPos(s.poi,s.lo,s.hi);return`<div class="vb${lg?' lg':''}" title="Schedule ${s.lo}–${s.hi} kV"><span class="band" style="left:${a}%;width:${b-a}%"></span><span class="mk${oob(s)?' bad':''}" style="left:${c}%"></span></div>`}
+const since=(ms)=>`<span data-since="${ms}">${dur(now()-ms)}</span>`;
+const until=(ms)=>`<span data-until="${ms}">${dur(ms-now())}</span>`;
+
+/* ---------- nav ---------- */
+const ICO={'fleet':'<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>', 'alarms':'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>', 'site':'<path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/>', 'voltage':'<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>', 'outages':'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>', 'turnover':'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>'};
+ICO.switching='<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="12" r="2.5"/><path d="M8.3 11 16 6.5"/>';
+ICO.docs='<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>';
+function nav(){
+  const ua=activeA().filter(a=>!a.acked).length,nc=sites.filter(s=>avrBad(s)||(s.comms&&oob(s))).length,pend=outages.filter(o=>o.status==='Pending').length,open=items.filter(i=>!i.done).length;
+  const L=[['fleet','Fleet overview',''],['alarms','Alarms',ua],['site','Site details',''],['voltage','AVR & voltage',nc],['outages','Outages',pend,'n'],['turnover','Shift turnover',open,'n']];
+  $('#side').innerHTML=L.map(([k,t,c,cl])=>`<a href="#${k==='site'?'site-'+cur.id:k}" class="${cur.v===k?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><span>${t}</span>${c?`<span class="cnt ${cl||''}">${c}</span>`:''}</a>`).join('')+
+  `<div class="grp">Early previews</div>`+[['switching','Switching orders'],['docs','Documents']].map(([k,t])=>`<a href="#${k}" class="${cur.v===k?'on':''}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><span>${t}</span></a>`).join('')+
+  `<div class="foot">Sites and ratings from the site cheatsheet. POI kV, voltage bands, SCADA and live values are simulated. Clock starts at 13:40.</div>`;
+  const tot=sites.filter(s=>s.comms).reduce((a,s)=>a+Math.max(0,s.mw),0);
+  $('#tstat').innerHTML=`<span>Fleet <b>${tot.toFixed(0)} MW</b></span><span>Active alarms <b>${activeA().length}</b></span><span>Unacked <b>${ua}</b></span>`;
+}
+function banner(){const u=unackCrit(),b=$('#banner');if(!u.length){b.hidden=true;return}
+  const old=Math.min(...u.map(a=>a.t));b.hidden=false;
+  b.innerHTML=`<span><b>${u.length} critical alarm${u.length>1?'s':''} unacknowledged</b>, oldest ${dur(now()-old)}. Alarms cannot be muted, only acknowledged with a note.</span><a class="btn" href="#alarms">Review alarms</a>`}
+
+/* ---------- views ---------- */
+const V={};
+const SGRP=s=>{if(!s.comms)return'nodata';const is=issues(s);return is.some(i=>!i.planned)?'issue':is.some(i=>i.planned)?'outage':'normal'};
+const SGL={All:'All statuses',issue:'Needs attention',normal:'Running normally',outage:'Planned outage',nodata:'No data'};
+const ffOn=()=>ff.type!=='All'||ff.cust!=='All'||ff.iso!=='All'||ff.st!=='All';
+V.fleet=()=>{
+  const base=sites.filter(s=>(ff.type==='All'||(ff.type==='BESS')===s.bess)&&(ff.iso==='All'||s.iso===ff.iso)&&(ff.cust==='All'||s.cust===ff.cust)&&(ff.st==='All'||SGRP(s)===ff.st));
+  const ids=new Set(base.map(s=>s.id)),live=base.filter(s=>s.comms),tot=live.reduce((a,s)=>a+Math.max(0,s.mw),0),cap=Math.round(base.reduce((a,s)=>a+s.cap,0));
+  const act=activeA().filter(a=>ids.has(a.sid)),crit=act.filter(a=>a.sev==='Critical').length,un=act.filter(a=>!a.acked).length;
+  const avr=base.filter(s=>!avrBad(s)).length,band=live.filter(s=>!oob(s)).length;
+  const isos=[...new Set(sites.map(s=>s.iso))],custs=[...new Set(sites.map(s=>s.cust))];
+  const list=base.slice().sort((a,b)=>STR[status(a)]-STR[status(b)]||a.name.localeCompare(b.name));
+  const inc=base.flatMap(s=>issues(s).filter(i=>!i.planned).map(i=>({...i,s}))).sort((a,b)=>SEVR[a.sev]-SEVR[b.sev]||a.since-b.since);
+  const incSites=new Set(inc.map(i=>i.s.id)).size,okN=base.length-incSites;
+  const bo=outages.filter(o=>ids.has(o.sid)),oa=bo.filter(o=>o.status==='Active').length,op=bo.filter(o=>o.status==='Pending').length;
+  const cnt=g=>sites.filter(s=>(ff.type==='All'||(ff.type==='BESS')===s.bess)&&(ff.iso==='All'||s.iso===ff.iso)&&(ff.cust==='All'||s.cust===ff.cust)&&(g==='All'||SGRP(s)===g)).length;
+  const scope=ffOn()?` in this view`:'';
+  return`<section class="hero"><div><h1>${!base.length?'No sites match these filters':incSites?`${incSites} site${incSites>1?'s':''} need${incSites>1?'':'s'} you right now`:`All ${ffOn()?'shown ':''}sites are running normally`}</h1>
+   <p class="sub">${ffOn()?`Showing ${base.length} of ${sites.length} sites · `:''}${okN} of ${base.length} running normally${scope} · live, updated <span data-clock></span></p></div></section>
+  <section class="filterbar"><div class="seg" role="group" aria-label="Type">${['All','PV','BESS'].map(t=>`<button data-act="ff-type" data-v="${t}" class="${ff.type===t?'on':''}">${t}</button>`).join('')}</div>
+   <select id="ff-st" data-chg="ff-st" aria-label="Status">${Object.entries(SGL).map(([k,t])=>`<option value="${k}" ${ff.st===k?'selected':''}>${t} (${cnt(k)})</option>`).join('')}</select>
+   <select id="ff-cust" data-chg="ff-cust" aria-label="Customer"><option value="All">All customers</option>${custs.map(c=>`<option ${ff.cust===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
+   <select id="ff-iso" data-chg="ff-iso" aria-label="Region"><option value="All">All regions</option>${isos.map(i=>`<option ${ff.iso===i?'selected':''}>${i}</option>`).join('')}</select>
+   ${ffOn()?`<button class="btn sm" data-act="ff-clear">Clear filters</button>`:''}</section>
+  <section class="stats">
+   <div class="stat"><div class="l">Output${scope}</div><div class="v">${tot.toLocaleString(undefined,{maximumFractionDigits:0})} <small>MW</small></div><div class="d">of ${cap.toLocaleString()} MW capacity · ${cap?Math.round(tot/cap*100):0}%</div><div class="pbar"><i style="width:${cap?Math.min(100,tot/cap*100):0}%"></i></div></div>
+   <div class="stat"><div class="l">Unacknowledged alarms</div><div class="v ${un?'red':''}">${un}</div><div class="d">${act.length} active · ${crit} critical</div></div>
+   <div class="stat"><div class="l">Voltage compliance</div><div class="v ${avr<base.length?'red':''}">${avr}<small> / ${base.length}</small></div><div class="d">AVR in auto + remote · ${band} of ${live.length} POI in band</div></div>
+   <div class="stat"><div class="l">Outages</div><div class="v">${oa} <small>active</small></div><div class="d">${op} waiting for approval</div></div>
+  </section>
+  ${inc.length?`<h2 class="sec">Needs attention <span class="n">${inc.length}</span></h2><div class="incs">${inc.map(incCard).join('')}</div>`:''}
+  <div class="sechd"><h2 class="sec">${ffOn()?'Sites in this view':'All sites'} <span class="n gray">${list.length}</span></h2></div>
+  <div class="tiles">${list.map(tile).join('')||'<p class="mut">No sites match these filters.</p>'}</div>`};
+function incCard(i){const a=activeA().find(x=>x.sid===i.s.id&&x.k===i.k);
+  return`<article class="inc ${i.sev}"><div class="inc-top"><span class="sev ${i.sev}">${i.sev}</span><span>for ${since(i.since)}</span></div>
+   <h3>${esc(i.s.name)}</h3><p class="what">${esc(i.txt)}</p>
+   ${i.k?`<p class="todo"><b>Next step</b><br>${STD[i.k].resp}</p>`:''}
+   <div class="inc-act"><a class="btn" href="#site-${i.s.id}">Open site</a>${a&&!a.acked?`<button class="btn ${i.sev==='Critical'?'redb':'pri'}" data-act="ack" data-v="${a.id}">Acknowledge</button>`:a?`<span class="ackd">Acknowledged by ${esc(a.ackBy)}</span>`:''}</div></article>`}
+function tile(s){
+  const st=status(s),top=issues(s)[0],pct=Math.min(100,Math.abs(s.mw)/s.cap*100);
+  const label=st==='ok'?`Normal · POI ${s.poi.toFixed(1)} kV`:st==='comms'?'No data · communications lost':st==='outage'?'Planned outage in progress':top.txt;
+  return`<a class="tile ${st}" href="#site-${s.id}"><div class="t1"><b>${esc(s.name)}</b><span class="tag">${s.type}</span></div>
+   <div class="t2"><span class="big">${s.comms?s.mw.toFixed(1):'--'}</span><span>MW of ${Math.round(s.cap)}${s.capEst?' est.':''}${s.bess&&s.mw<0?' · charging':''}</span></div>
+   <div class="pbar"><i class="${s.mw<0?'chg':''}" style="width:${s.comms?pct:0}%"></i></div>
+   <div class="t3 ${['trip','crit','warn'].includes(st)?'bad':''}"><span class="dot ${st}"></span>${esc(label)}</div>
+   <div class="meta">${esc(s.cust)} · ${esc(s.loc)}${s.bess?` · SOC ${s.soc}%`:''}</div></a>`}
+
+V.alarms=()=>{
+  const sm=s=>(af.type==='All'||(af.type==='BESS')===s.bess)&&(af.iso==='All'||s.iso===af.iso)&&(af.cust==='All'||s.cust===af.cust)&&(af.st==='All'||SGRP(s)===af.st);
+  const on=af.type!=='All'||af.iso!=='All'||af.cust!=='All'||af.st!=='All';
+  let pool=(af.view==='all'?alarms.slice():activeA()).filter(a=>sm(S(a.sid)));
+  if(af.view==='unack')pool=pool.filter(a=>!a.acked);
+  if(af.q){const q=af.q.toLowerCase();pool=pool.filter(a=>{const s=S(a.sid);return(s.name+s.cust+STD[a.k].name+a.raw+a.eq).toLowerCase().includes(q)})}
+  const L=(af.sev==='All'?pool:pool.filter(a=>a.sev===af.sev)).sort((a,b)=>SEVR[a.sev]-SEVR[b.sev]||a.t-b.t);
+  const scope=activeA().filter(a=>sm(S(a.sid))),wait=scope.filter(a=>!a.acked),loss=scope.reduce((x,a)=>x+(a.loss||0),0);
+  const oldest=wait.length?Math.min(...wait.map(a=>a.t)):null;
+  const groups=[['Waiting for acknowledgement',L.filter(a=>a.state==='Active'&&!a.acked)],['Acknowledged, still active',L.filter(a=>a.state==='Active'&&a.acked)],['Cleared in the last 24 hours',L.filter(a=>a.state==='Cleared')]].filter(g=>g[1].length);
+  const sc=v=>pool.filter(a=>a.sev===v),stc=g=>sites.filter(s=>(af.type==='All'||(af.type==='BESS')===s.bess)&&(af.iso==='All'||s.iso===af.iso)&&(af.cust==='All'||s.cust===af.cust)&&(g==='All'||SGRP(s)===g)).length;
+  const row=a=>{const s=S(a.sid),un=a.state==='Active'&&!a.acked;return`<article class="arow ${a.sev} ${un?'un':''} ${a.state==='Cleared'?'clr':''}">
+   <div class="ar-sev"><span class="sev ${a.sev}">${a.sev}</span></div>
+   <div class="ar-main"><div class="ar-t">${esc(STD[a.k].name)} <span class="mut">· ${esc(a.eq)}</span></div>
+    <div class="ar-site"><a href="#site-${s.id}">${esc(s.name)}</a> <span class="mut">· ${esc(s.cust)} · ${esc(s.loc)}</span></div>
+    ${un?`<div class="ar-next"><b>Next step</b> ${STD[a.k].resp}</div>`:''}
+    ${af.tags?`<div class="ar-tag">Site tag <span>${esc(a.raw)}</span></div>`:''}
+    ${a.note?`<div class="ar-note">“${esc(a.note)}” <span class="mut">· ${esc(a.ackBy)}, ${hm(a.ackAt)}</span></div>`:''}</div>
+   <div class="ar-k"><span>Started</span><b class="num">${hm(a.t)}</b></div>
+   <div class="ar-k"><span>${un?'Waiting':a.state==='Active'?'Active for':'Lasted'}</span><b class="num ${un?'red':''}">${a.state==='Active'?since(a.t):dur(a.clearedAt-a.t)}</b></div>
+   <div class="ar-k"><span>MW loss</span><b class="num">${a.loss?a.loss.toFixed(1):'–'}</b></div>
+   <div class="ar-act">${un?`<button class="btn ${a.sev==='Critical'?'redb':'pri'}" data-act="ack" data-v="${a.id}">Acknowledge</button>`:a.state==='Active'?'<span class="ackd">Acknowledged</span>':'<span class="ackd">Cleared</span>'}</div></article>`};
+  return`<section class="hero"><div><h1>${wait.length?`${wait.length} alarm${wait.length>1?'s':''} waiting for you`:'Every alarm is acknowledged'}</h1>
+   <p class="sub">${on?'In this view · ':''}${scope.length} active${oldest?` · oldest waiting ${since(oldest)}`:''} · ${loss.toFixed(1)} MW at risk</p></div></section>
+  <section class="filterbar"><div class="seg" role="group" aria-label="Type">${['All','PV','BESS'].map(t=>`<button data-act="af-type" data-v="${t}" class="${af.type===t?'on':''}">${t}</button>`).join('')}</div>
+   <select id="af-st" data-chg="af-st" aria-label="Site status">${Object.entries(SGL).map(([k,t])=>`<option value="${k}" ${af.st===k?'selected':''}>${t} (${stc(k)})</option>`).join('')}</select>
+   <select id="af-cust" data-chg="af-cust" aria-label="Customer"><option value="All">All customers</option>${[...new Set(sites.map(s=>s.cust))].map(c=>`<option ${af.cust===c?'selected':''}>${esc(c)}</option>`).join('')}</select>
+   <select id="af-iso" data-chg="af-iso" aria-label="Region"><option value="All">All regions</option>${[...new Set(sites.map(s=>s.iso))].map(i=>`<option ${af.iso===i?'selected':''}>${i}</option>`).join('')}</select>
+   ${on||af.q||af.sev!=='All'?`<button class="btn sm" data-act="af-clear">Clear filters</button>`:''}
+   <div class="fb-break"></div>
+   <div class="seg" role="group" aria-label="Which alarms">${[['active','Active'],['unack','Waiting'],['all','All · 24h']].map(([k,t])=>`<button data-act="af-view" data-v="${k}" class="${af.view===k?'on':''}">${t}</button>`).join('')}</div>
+   <input id="af-q" data-inp="af-q" class="fb-search" placeholder="Search site, customer, alarm or tag" value="${esc(af.q)}">
+   <label class="chk"><input type="checkbox" data-chg="af-tags" ${af.tags?'checked':''}>Show site tags</label></section>
+  <section class="sevtiles">${['Critical','High','Medium','Low'].map(v=>{const x=sc(v),w=x.filter(a=>a.state==='Active'&&!a.acked).length;return`<button class="sevt ${v} ${af.sev===v?'on':''}" data-act="af-sev" data-v="${v}" aria-pressed="${af.sev===v}"><span class="sev ${v}">${v}</span><b class="${v==='Critical'&&x.length?'red':''}">${x.length}</b><span class="mut">${w} waiting</span></button>`}).join('')}</section>
+  ${groups.map(([t,g])=>`<h2 class="sec">${t} <span class="n ${t.startsWith('Waiting')?'':'gray'}">${g.length}</span></h2><div class="alist">${g.map(row).join('')}</div>`).join('')||`<div class="panel empty"><b>No alarms match.</b><span class="mut">Try clearing a filter.</span></div>`}
+  <h2 class="sec" style="margin-top:36px">Alarm standardization map</h2><p class="sub" style="margin:-8px 0 12px">One standard alarm per event, whatever the site's SCADA calls it. Maintained by ROCC, not the vendor.</p>
+  <div class="panel scroll" style="padding:4px 8px"><table class="tbl stack"><thead><tr><th>Standard alarm</th><th>Severity</th><th>Operator response</th><th>Native tags seen across sites</th></tr></thead><tbody>
+  ${Object.entries(STD).map(([k,d])=>`<tr><td data-l="Alarm"><b>${d.name}</b></td><td data-l="Severity"><span class="sev ${d.sev}">${d.sev}</span></td><td data-l="Response" style="max-width:380px">${d.resp}</td><td data-l="Native tags"><div class="chips" style="justify-content:flex-end">${RAW[k](k==='INV_FLT'?'INV-07':'52-F2').map(r=>`<span class="chip mono">${esc(r)}</span>`).join('')}</div></td></tr>`).join('')}
+  </tbody></table></div>`};
+
+V.site=()=>{
+  const s=S(cur.id)||S(DEF),st=status(s),is=issues(s),sa=activeA().filter(a=>a.sid===s.id);
+  const tabs=[['overview',s.bess?'Overview & PCS':'Overview & inverters'],['substation','Substation'],['control','Plant control'],['trends','Trends'],['guide','Operating guide']];
+  let body='';
+  if(siteTab==='overview'){
+    const cnt=k=>s.units.filter(u=>u.st===k).length,run=cnt('run')+cnt('curt'),per=run?Math.max(0,s.mw)/run:0;
+    body=`<div class="kpis"><div class="kpi"><div class="l">Active power</div><div class="v">${s.comms?s.mw.toFixed(1):'--'} <small>MW</small></div></div><div class="kpi"><div class="l">Reactive power</div><div class="v">${s.comms?s.mvar.toFixed(1):'--'} <small>MVAr</small></div></div>
+     <div class="kpi ${oob(s)?'bad':''}"><div class="l">POI voltage</div><div class="v">${s.comms?s.poi.toFixed(1):'--'} <small>kV</small></div></div>
+     <div class="kpi"><div class="l">${s.bess?'State of charge':'Irradiance (POA)'}</div><div class="v">${s.bess?s.soc+' <small>%</small>':s.irr+' <small>W/m²</small>'}</div></div>
+     <div class="kpi"><div class="l">${s.bess?'PCS':'Inverters'} available</div><div class="v">${run} <small>/ ${s.units.length}</small></div></div></div>
+     <div class="two"><div class="panel"><h2>${s.bess?'PCS / battery blocks':'Inverters'}</h2>
+     <div class="legend"><span><i style="background:var(--panel)"></i>Running ${cnt('run')}</span><span><i style="background:var(--bluebg)"></i>Curtailed ${cnt('curt')}</span><span><i style="background:var(--redbg);border-color:var(--red)"></i>Fault ${cnt('fault')}</span><span><i style="background:var(--steel)"></i>Offline ${cnt('off')}</span></div>
+     <div class="units">${s.units.map(u=>`<div class="u ${u.st}"><b>${u.id}</b><span>${u.st==='fault'?'Fault':u.st==='off'?'Off · F'+(u.f+1):(per*(u.st==='curt'?.5:1)).toFixed(1)+' MW'}</span></div>`).join('')}</div></div>
+     <div class="panel"><h2>Active alarms at this site</h2>${sa.length?sa.map(a=>`<div class="ai" style="margin-bottom:6px"><span class="s sev ${a.sev}">${a.sev}</span><b>${esc(STD[a.k].name)} · ${esc(a.eq)}</b><span class="d">${a.acked?'Acked by '+esc(a.ackBy):'<span class="red">Unacknowledged</span>'} · ${since(a.t)}</span></div>`).join(''):'<p class="mut">No active alarms.</p>'}
+     <h2 style="margin-top:16px">Open outages</h2>${outages.filter(o=>o.sid===s.id&&o.status!=='Rejected').map(o=>`<p style="margin:0 0 6px"><span class="pill ${o.status}">${o.status}</span> ${esc(o.eq)} · until ${dt(o.end)}</p>`).join('')||'<p class="mut">None.</p>'}</div></div>`}
+  if(siteTab==='substation'){
+    body=`<div class="two"><div class="panel"><h2>One-line · ${s.kv} kV POI to 34.5 kV collection</h2><div class="fig ol" id="oneline"></div><p class="note">Closed breakers are solid, open are hollow, a trip flashes red. Will the operators want the utility red-closed / green-open convention instead? It's one setting.</p></div>
+    <div class="panel"><h2>Breakers</h2><table class="tbl"><thead><tr><th>Breaker</th><th>State</th><th>Since</th></tr></thead><tbody>${s.breakers.map(b=>`<tr><td><b>${b.id}</b>${b.f!=null?` <span class="mut">Feeder ${b.f+1}</span>`:' <span class="mut">Main</span>'}</td><td>${b.closed?'<span class="chip ok">Closed</span>':b.trip?'<span class="chip bad">Tripped open</span>':'<span class="chip info">Open · planned</span>'}</td><td class="num">${b.since?dt(b.since):'–'}</td></tr>`).join('')}</tbody></table>
+    <p class="note">Hourly sweep: last logged ${hm(lastSweep)}. Log it from Turnover & logs.</p></div></div>`}
+  if(siteTab==='control'){
+    const dv=bpdev(s);
+    body=`<div class="pcgrid">
+    <div class="panel"><h2>Automatic voltage regulator</h2><dl class="dl"><dt>AVR</dt><dd>${s.avrEn?'<span class="grn">Enabled</span>':'<span class="red">Disabled</span>'}</dd><dt>Mode</dt><dd>${s.avrAuto?'<span class="grn">Automatic</span>':'<span class="red">Manual</span>'}</dd><dt>Control</dt><dd>${s.remote?'<span class="grn">Remote</span>':'<span class="red">Local</span>'}</dd>
+    ${!s.remote?`<dt>NERC limit</dt><dd class="red">${until(s.lrSince+30*MIN)} left</dd>`:''}${!s.avrAuto?`<dt>NERC limit</dt><dd class="red">${until(s.avrSince+30*MIN)} left</dd>`:''}</dl></div>
+    <div class="panel"><h2>Voltage schedule</h2><dl class="dl"><dt>POI voltage</dt><dd class="${oob(s)?'red':''}">${s.poi.toFixed(1)} kV</dd><dt>Schedule</dt><dd>${s.target} kV (${s.lo}–${s.hi})</dd><dt>Measured at</dt><dd>POI, high side</dd></dl><div style="margin-top:14px">${vband(s,true)}</div></div>
+    <div class="panel"><h2>Active power</h2><dl class="dl"><dt>Output at POI</dt><dd>${s.mw.toFixed(1)} MW</dd><dt>Active power setpoint</dt><dd>${s.cap} MW</dd>
+    ${s.udsp!=null?`<dt>UDSP (ERCOT)</dt><dd>${s.udsp.toFixed(1)} MW</dd><dt>Basepoint deviation</dt><dd class="${dv>5?'red':''}">${dv.toFixed(1)}%</dd>`:`<dt>UDSP</dt><dd class="mut">Not an ERCOT site</dd>`}
+    <dt>Curtailment flag</dt><dd>${s.curt?'<span class="amb">Active</span>':'Inactive'}</dd></dl></div></div>
+    <p class="note">Read-only. Control actions are taken in the site HMI (${esc(s.hmi)}, ${s.ip}).</p>`}
+  if(siteTab==='trends')body=`<div class="panel"><h2>Last 24 hours · active power (MW) and POI voltage (kV) against schedule</h2><div class="fig" id="trend" style="min-height:360px"></div><div class="ctrls" style="margin-top:10px"><button class="btn" data-act="proto" data-v="Export would download CSV of the selected tags.">Export CSV</button><button class="btn" data-act="proto" data-v="Tag picker would let operators add any point to the chart.">Add tag</button></div></div>`;
+  if(siteTab==='guide')body=`<div class="two"><div class="panel"><h2>First response · ${esc(s.name)}</h2>
+    <ol style="margin:0;padding-left:20px;display:grid;gap:8px"><li><b>Breaker trip:</b> confirm in HMI, check relay targets, call site tech. Do not reclose without tech on site.</li><li><b>AVR not in remote:</b> call site tech, log reason, restore within 30 minutes.</li><li><b>POI voltage out of band:</b> call TO at the number below, log approval or corrective action.</li>${s.iso==='ERCOT'?'<li><b>Basepoint deviation:</b> check UDSP vs output; call QSE desk if over 5% for 5 minutes.</li>':''}<li><b>Comms loss:</b> try backup tunnel, then call site to confirm plant state.</li></ol></div>
+    <div class="panel"><h2>Contacts</h2><dl class="dl"><dt>Site tech on call</dt><dd>(555) 014-2${String(s.id).padStart(3,'0')}</dd><dt>Site contact</dt><dd>${esc(s.contact||'Not listed')}</dd>${s.name==='Tierra Seca'?'<dt>Also contact</dt><dd>Rodridgo Cruz</dd>':''}${s.owner?`<dt>${esc(s.cust)} account</dt><dd>${esc(s.owner)}</dd>`:''}<dt>Salesforce ID</dt><dd>${s.sfid}</dd><dt>Transmission operator</dt><dd>(555) 012-0${String(s.id).padStart(3,'0')}</dd>${s.iso==='ERCOT'?'<dt>QSE desk</dt><dd>(555) 013-7700</dd>':''}<dt>SCADA provider</dt><dd>${esc(s.hmi)}</dd></dl><p class="note">Phone numbers are samples; names are from the site cheatsheet. The full operating guide would live here instead of on SharePoint.</p></div></div>`;
+  return`<div class="sitehead"><div><select id="site-sel" data-chg="site" aria-label="Site">${sites.map(x=>`<option value="${x.id}" ${x.id===s.id?'selected':''}>${esc(x.name)}</option>`).join('')}</select>
+   <p class="sub">${s.type} · ${s.cap} MWac${s.capEst?' (estimated)':''}${s.dc?` · ${s.dc} MWdc`:''}${s.mwh?` · ${s.mwh.toLocaleString()} MWh`:''} · ${esc(s.loc)} · ${s.iso} · ${esc(s.inv||'Inverter not listed')} · SCADA: ${esc(s.hmi)} · <span class="st ${st}">${esc(is[0]?.txt||'Normal')}</span></p><p class="sub">${esc(s.cust)}${s.owner?` (${esc(s.owner)})`:''} · Site contact ${esc(s.contact||'not listed')} · Salesforce ${s.sfid}${s.ccc?` · CCC ${s.ccc}`:''}${s.poa!=null?` · POA ${s.poa} · PI ${s.pi}%`:''}</p></div>
+   <button class="btn pri" data-act="hmi" data-v="${s.id}">Open site HMI ↗</button></div>
+   <div class="tabs">${tabs.map(([k,t])=>`<button data-act="tab" data-v="${k}" class="${siteTab===k?'on':''}">${t}</button>`).join('')}</div>${body}`};
+
+V.voltage=()=>{
+  const rows=sites.map(s=>{let rank=3,txt='<span class="grn">In compliance</span>';
+    const t0=!s.remote?s.lrSince:!s.avrAuto?s.avrSince:null;
+    if(t0){rank=0;txt=`<span class="red">${!s.remote?'AVR local':'AVR manual'} · NERC limit in ${until(t0+30*MIN)}</span>`}
+    else if(!s.comms){rank=1;txt='<span class="mut">No data · comms lost</span>'}
+    else if(oob(s)){rank=1;txt=`<span class="amb">Outside band ${since(s.oobSince)}</span>${s.toNote?`<div class="mut" style="font-size:13px">TO: ${esc(s.toNote)}</div>`:''}`}
+    return{s,rank,txt,t0}}).sort((a,b)=>a.rank-b.rank||a.s.name.localeCompare(b.s.name));
+  const nc=rows.filter(r=>r.rank===0),ob=rows.filter(r=>r.rank===1&&r.s.comms);
+  const next=nc.length?Math.min(...nc.map(r=>r.t0+30*MIN)):null;
+  return`<div class="vh"><div><h1>${nc.length} AVR non-compliant, ${ob.length} outside voltage band</h1><p class="sub">AVR status, local/remote and POI voltage against each site's schedule. Tags Bazefield is missing today.</p></div></div>
+  <div class="kpis"><div class="kpi ${nc.length?'bad':''}"><div class="l">AVR auto + remote</div><div class="v">${sites.length-nc.length} <small>/ ${sites.length}</small></div></div>
+  <div class="kpi ${ob.length?'warn':''}"><div class="l">POI in band</div><div class="v">${sites.filter(s=>s.comms&&!oob(s)).length} <small>/ ${sites.filter(s=>s.comms).length}</small></div></div>
+  <div class="kpi ${next?'bad':''}"><div class="l">Nearest NERC deadline</div><div class="v">${next?until(next):'None'}</div></div></div>
+  <div class="panel scroll" style="padding:4px 8px"><table class="tbl stack"><thead><tr><th>Site</th><th>ISO</th><th>AVR</th><th>Mode</th><th>Control</th><th>POI kV</th><th>Schedule</th><th style="min-width:150px">Band</th><th>Status</th><th></th></tr></thead><tbody>
+  ${rows.map(({s,txt,rank})=>`<tr class="${rank===0?'unack':''}"><td data-l="Site"><a href="#site-${s.id}">${esc(s.name)}</a></td><td data-l="ISO">${s.iso}</td>
+  <td data-l="AVR">${s.avrEn?'<span class="chip ok">Enabled</span>':'<span class="chip bad">Disabled</span>'}</td><td data-l="Mode">${s.avrAuto?'<span class="chip ok">Auto</span>':'<span class="chip bad">Manual</span>'}</td><td data-l="Control">${s.remote?'<span class="chip ok">Remote</span>':'<span class="chip bad">Local</span>'}</td>
+  <td data-l="POI kV" class="num ${oob(s)&&s.comms?'red':''}">${s.comms?s.poi.toFixed(1):'--'}</td><td data-l="Schedule" class="num">${s.lo}–${s.hi}</td><td data-l="Band" style="min-width:150px">${s.comms?vband(s,true):''}</td><td data-l="Status">${txt}</td>
+  <td data-l="">${rank<2&&s.comms?`<button class="btn sm" data-act="tocall" data-v="${s.id}">Log TO call</button>`:''}</td></tr>`).join('')}</tbody></table></div>`};
+
+V.outages=()=>{
+  const d0=new Date(SIM0);d0.setHours(0,0,0,0);d0.setDate(d0.getDate()-((d0.getDay()+6)%7));const ws=d0.getTime(),we=ws+7*DAY;
+  const vis=outages.filter(o=>o.status!=='Rejected'&&o.end>ws&&o.start<we).sort((a,b)=>a.start-b.start);
+  const days=Array.from({length:7},(_,k)=>ws+k*DAY),tdy=Math.floor((now()-ws)/DAY);
+  const pos=t=>Math.max(0,Math.min(100,(t-ws)/(7*DAY)*100));
+  const pend=outages.filter(o=>o.status==='Pending');
+  const s0=S(1);
+  const eqOpts=s=>['Whole site','MPT / GSU'].concat(s.breakers.map(b=>b.id),s.units.map(u=>u.id)).map(e=>`<option>${e}</option>`).join('');
+  const ld=ms=>{const d=new Date(ms);d.setMinutes(d.getMinutes()-d.getTimezoneOffset());return d.toISOString().slice(0,16)};
+  return`<div class="vh"><div><h1>${vis.length} outages this week, ${pend.length} awaiting approval</h1><p class="sub">Replaces the Excel outage form. Plant managers request, regional managers approve, the ROCC wall and the weekly email update from here.</p></div>
+  <div class="ctrls"><a class="btn pri" href="#outage-form">New outage request</a></div></div>
+  <div class="panel scroll" style="margin-bottom:16px"><div class="gantt" style="min-width:560px"><div></div><div class="gh">${days.map((d,k)=>`<div class="${k===tdy?'td':''}">${dshort(d)}</div>`).join('')}</div>
+  ${vis.map(o=>{const s=S(o.sid),cls=o.type==='Forced'&&o.status!=='Pending'?'Forced':o.status;return`<div class="gl"><b>${esc(s.name)}</b><small>${esc(o.eq)}</small></div><div class="gt"><span class="gnow" style="left:${pos(now())}%"></span><span class="gbar ${cls}" style="left:${pos(o.start)}%;width:${Math.max(1.5,pos(o.end)-pos(o.start))}%" title="${esc(o.type)} · ${o.status} · ${dt(o.start)} to ${dt(o.end)} · ${o.mw} MW">${o.mw} MW · ${o.status}</span></div>`}).join('')}</div>
+  <div class="legend" style="margin:12px 0 0"><span><i style="background:var(--ink)"></i>Approved</span><span><i style="background:var(--amber)"></i>Active</span><span><i style="background:var(--red)"></i>Forced</span><span><i style="background:repeating-linear-gradient(135deg,var(--panel) 0 3px,var(--steel) 3px 6px);border-color:var(--ink)"></i>Pending</span><span><i style="background:var(--red);width:2px"></i>Now</span></div></div>
+  <div class="two"><div class="stack3"><div class="panel"><h2>Requests</h2><div style="display:grid;gap:8px">${outages.slice().sort((a,b)=>(a.status==='Pending'?-1:0)-(b.status==='Pending'?-1:0)||a.start-b.start).map(o=>`<div class="req"><div class="rh"><b>${esc(S(o.sid).name)} · ${esc(o.eq)}</b><span class="pill ${o.status}">${o.status}</span></div>
+   <div class="mut" style="font-size:13px">${esc(o.type)} · ${dt(o.start)} to ${dt(o.end)} · ${o.mw} MW · ${o.so?'Switching order required':'No switching'} · by ${esc(o.by)}</div><div>${esc(o.desc)}</div>
+   ${o.status==='Pending'?(role==='manager'?`<div class="acts"><button class="btn pri sm" data-act="oapp" data-v="${o.id}">Approve</button><button class="btn sm" data-act="orej" data-v="${o.id}">Reject</button></div>`:'<div class="mut" style="font-size:13px">Waiting on regional manager. Switch role to Manager to approve.</div>'):''}</div>`).join('')}</div></div>
+   <div class="panel"><h2>Weekly outage email · preview</h2><pre class="digest">${esc(digest(ws,we))}</pre><p class="note">Would go to the outages distribution list every Monday 07:00 and whenever an outage changes. The ROCC wall screen shows the same calendar.</p></div></div>
+  <form class="panel" id="outage-form"><h2>Request an outage</h2><div class="fgrid">
+   <label class="f">Requested by<input id="of-by" required placeholder="Plant manager name" value="${role==='manager'?'':'John Powers'}"></label>
+   <label class="f">Site<select id="of-site" data-chg="of-site">${sites.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label>
+   <label class="f">Equipment<select id="of-eq">${eqOpts(s0)}</select></label>
+   <label class="f">Outage type<select id="of-type"><option>Planned</option><option>Forced</option><option>Emergency</option></select></label>
+   <label class="f">Start<input id="of-start" type="datetime-local" value="${ld(at(2,8))}" required></label>
+   <label class="f">End<input id="of-end" type="datetime-local" value="${ld(at(2,16))}" required></label>
+   <label class="f">MW impacted<input id="of-mw" type="number" min="0" step="0.1" value="10" required></label>
+   <label class="f">Switching order<select id="of-so"><option value="1">Required</option><option value="0">Not required</option></select></label>
+   <label class="f w">Scope of work<textarea id="of-desc" required placeholder="What work, which crews, isolation points"></textarea></label>
+   <label class="chk w"><input type="checkbox" id="of-notify" checked>Notify ROCC and the outages distribution list</label></div>
+   <div class="msg" id="of-msg"></div><button class="btn pri" type="submit">Submit request</button></form></div>`};
+function digest(ws,we){const L=outages.filter(o=>o.status!=='Rejected'&&o.end>ws&&o.start<we).sort((a,b)=>a.start-b.start);
+  return`Subject: MBS outages, week of ${dshort(ws)}\n\nHi all, here are the outages for this week:\n\n`+L.map(o=>`• ${S(o.sid).name} · ${o.eq}\n  ${dt(o.start)} → ${dt(o.end)} · ${o.mw} MW · ${o.type}, ${o.status}`).join('\n')+`\n\nPending items need regional manager approval before work starts.`}
+
+V.turnover=()=>{
+  const end=at(0,18),open=items.filter(i=>!i.done).sort((a,b)=>SEVR[a.pri]-SEVR[b.pri]||a.due-b.due);
+  const done=items.filter(i=>i.done),exc=sites.flatMap(s=>s.breakers.filter(b=>!b.closed).map(b=>`${s.name} ${b.id} ${b.trip?'tripped':'planned'}`));
+  const nextSweep=(()=>{const d=new Date(now());d.setMinutes(0,0,0);return d.getTime()+HR})();
+  let L=logs.slice().sort((a,b)=>b.t-a.t);if(lf.cat!=='All')L=L.filter(l=>l.cat===lf.cat);if(lf.q){const q=lf.q.toLowerCase();L=L.filter(l=>(l.msg+l.user+(l.sid?S(l.sid).name:'')).toLowerCase().includes(q))}
+  return`<div class="vh"><div><h1>Day shift hands off in ${until(end)}</h1><p class="sub">Day shift 06:00–18:00 → night shift 18:00–06:00 · ${open.length} open items · every action below is written to the log.</p></div></div>
+  <div class="two"><div class="stack3">
+   <div class="panel"><h2>Live conditions for the next shift</h2><ul class="summ">${sites.flatMap(s=>issues(s).map(i=>({...i,s}))).sort((a,b)=>SEVR[a.sev]-SEVR[b.sev]).map(i=>`<li><span class="sev ${i.sev}">${i.sev}</span><span><b>${esc(i.s.name)}</b> · ${esc(i.txt)}</span></li>`).join('')}
+   <li><span class="sev Low">Info</span><span>${outages.filter(o=>o.status==='Active').length} active outages, ${outages.filter(o=>o.status==='Pending').length} pending approval</span></li></ul><p class="note">Built automatically from alarms and site status so nothing gets missed in the handoff.</p></div>
+   <div class="panel"><h2>Open items</h2>${open.map(i=>`<div class="ti"><input type="checkbox" data-chg="trev" data-v="${i.id}" ${i.rev?'checked':''} aria-label="Reviewed by incoming operator"><div class="tt"><span class="sev ${i.pri}">${i.pri}</span> ${i.sid?`<b>${esc(S(i.sid).name)}</b> · `:''}${esc(i.txt)}</div><button class="btn sm" data-act="tdone" data-v="${i.id}">Resolve</button>
+    <div class="tm"><span>${i.due>now()?'Due in '+until(i.due):'<span class="red">Overdue</span>'}</span><span>${i.rev?'<span class="grn">Reviewed by incoming</span>':'Not yet reviewed'}</span></div></div>`).join('')||'<p class="mut">No open items.</p>'}
+   ${done.length?`<p class="mut" style="font-size:13px;margin:8px 0 0">${done.length} resolved this shift.</p>`:''}
+   <form class="addrow" id="addti"><input id="ti-txt" placeholder="New item, e.g. verify 52-F2 reclosed after crew release" required><select id="ti-site"><option value="">No site</option>${sites.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select><select id="ti-pri"><option>High</option><option selected>Medium</option><option>Low</option></select><select id="ti-due" aria-label="Due in"><option value="1">1 h</option><option value="3" selected>3 h</option><option value="8">8 h</option><option value="24">24 h</option></select><button class="btn pri" type="submit">Add</button></form>
+   <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px;border-top:1px solid var(--line);padding-top:14px"><button class="btn pri" data-act="signoff">Accept handoff</button><span class="mut" style="font-size:13px">Incoming operator must review every High item first.</span></div><div class="msg" id="so-msg"></div></div>
+   <div class="panel"><h2>Hourly substation sweep</h2><p style="margin:0 0 8px">Last logged <b>${hm(lastSweep)}</b> · next due in ${until(nextSweep)}</p><p style="margin:0 0 10px">${sites.length-new Set(exc.map(e=>e.split(' 52')[0])).size} of ${sites.length} sites have all breakers closed. Exceptions: ${exc.map(esc).join(', ')||'none'}.</p><button class="btn" data-act="sweep">Log sweep for this hour</button></div>
+  </div>
+  <div class="panel"><h2>Event log</h2><div class="ctrls" style="margin-bottom:10px"><div class="seg">${['All','Alarm','Voltage','Outage','Switching','Sweep','Turnover','Note'].map(c=>`<button data-act="lf" data-v="${c}" class="${lf.cat===c?'on':''}">${c}</button>`).join('')}</div><input id="lf-q" data-inp="lf-q" placeholder="Search log" value="${esc(lf.q)}" style="width:180px;font-size:14px;padding:6px 9px"></div>
+   <form id="addnote" style="display:flex;gap:8px;margin-bottom:10px"><input id="note-txt" placeholder="Add a log note" required style="font-size:14px;padding:7px 9px"><button class="btn pri" type="submit">Log</button></form>
+   <div class="scroll"><table class="tbl stack"><thead><tr><th>Time</th><th>Who</th><th>Type</th><th>Entry</th></tr></thead><tbody>${L.map(l=>`<tr><td data-l="Time" class="num">${hm(l.t)}</td><td data-l="Who" style="white-space:nowrap">${esc(l.user)}</td><td data-l="Type"><span class="chip">${l.cat}</span></td><td data-l="Entry">${l.sid?`<b>${esc(S(l.sid).name)}</b> · `:''}${esc(l.msg)}</td></tr>`).join('')}</tbody></table></div>
+   <p class="note">Entries cannot be edited or deleted. Every acknowledgement, call and handoff is traceable.</p></div></div>`};
+
+/* ---------- early previews: switching orders + documents (sample data) ---------- */
+const RM='A. Lee (Regional manager)';
+const stp=(txt,dev,done,by,t)=>({txt,dev,done:!!done,by:by||'',t:t||null});
+const sorders=[
+ {id:1,no:'SO-1190',sid:I('Crown'),eq:'Feeder 3 (52-F3)',purpose:'Isolate Feeder 3 for cable termination repair',status:'In progress',by:'John Powers',appr:RM,oid:1,steps:[
+  stp('Confirm outage approved and notify ROCC','ROCC',1,'John Powers',at(0,6,52)),stp('Ramp Feeder 3 to 0 MW through the plant controller','PPC',1,'John Powers',at(0,6,55)),
+  stp('Open breaker','52-F3',1,'John Powers',at(0,7)),stp('Verify breaker open at panel and in SCADA','52-F3',1,'M. Reyes',at(0,7,1)),
+  stp('Open disconnect switch','89-F3',1,'John Powers',at(0,7,4)),stp('Apply grounds at Feeder 3 riser','Riser F3',1,'John Powers',at(0,7,12)),
+  stp('Issue clearance to crew lead','Crew',1,'John Powers',at(0,7,15)),stp('Crew returns clearance, all personnel clear','Crew'),
+  stp('Remove grounds at Feeder 3 riser','Riser F3'),stp('Close disconnect switch','89-F3'),stp('Close breaker','52-F3'),stp('Return Feeder 3 to service through the plant controller','PPC')]},
+ {id:2,no:'SO-1194',sid:I('Ross'),eq:'Main power transformer',purpose:'Full site outage for annual transformer testing',status:'Approved',by:'Chris Spears',appr:RM,oid:3,steps:[
+  stp('Confirm outage approved and notify ROCC and transmission operator','ROCC'),stp('Ramp site to 0 MW','PPC'),stp('Open all feeder breakers','52-F1 to 52-F4'),
+  stp('Open main breaker','52-M1'),stp('Open high-side disconnect','89-M1'),stp('Apply grounds both sides of transformer','MPT'),stp('Issue clearance to test crew','Crew')]},
+ {id:3,no:'SO-1197',sid:I('Peacock'),eq:'Main breaker (52-M1)',purpose:'Relay settings change on main breaker',status:'Pending approval',by:'Brent Steele',appr:'',oid:5,steps:[
+  stp('Notify ROCC and transmission operator','ROCC'),stp('Ramp site to 0 MW','PPC'),stp('Open main breaker','52-M1'),stp('Place relay in test mode','Relay 52-M1'),stp('Issue clearance to relay technician','Crew')]},
+ {id:4,no:'SO-1182',sid:I('SOL'),eq:'Feeder 1 (52-F1)',purpose:'Planned switching for inspection',status:'Complete',by:'John Powers',appr:RM,oid:null,steps:[
+  stp('Open breaker','52-F1',1,'John Powers',at(0,6,40)),stp('Inspect and return clearance','Crew',1,'John Powers',at(0,7,10)),stp('Close breaker','52-F1',1,'John Powers',at(0,7,20))]}];
+const SOCL={'In progress':'Active','Approved':'Approved','Pending approval':'Pending','Complete':'Complete'};
+V.switching=()=>{const o=sorders.find(x=>x.id===soSel)||sorders[0],s=S(o.sid),nxt=o.steps.findIndex(x=>!x.done),done=o.steps.filter(x=>x.done).length;
+  return`<div class="vh"><div><h1>Switching orders</h1><p class="sub">Early preview. One template, one approval, step-by-step sign-off, saved with the outage. Sample data.</p></div><button class="btn pri" data-act="proto" data-v="A guided template builder would open here.">New switching order</button></div>
+  <div class="sogrid"><div class="solist">${sorders.map(x=>`<button class="req so ${x.id===o.id?'on':''}" data-act="sosel" data-v="${x.id}"><span class="rh"><b>${x.no} · ${esc(S(x.sid).name)}</b><span class="pill ${SOCL[x.status]}">${x.status}</span></span><span class="mut">${esc(x.eq)}</span><span class="mut">${x.steps.filter(z=>z.done).length} of ${x.steps.length} steps done</span></button>`).join('')}</div>
+  <div class="panel"><div class="rh" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center"><h2 style="margin:0">${o.no} · ${esc(s.name)}</h2><span class="pill ${SOCL[o.status]}">${o.status}</span></div>
+   <p style="margin:6px 0 12px">${esc(o.purpose)}</p>
+   <dl class="dl" style="margin-bottom:14px"><dt>Equipment</dt><dd>${esc(o.eq)}</dd><dt>Written by</dt><dd>${esc(o.by)}</dd><dt>Approved by</dt><dd>${o.appr?esc(o.appr):'<span class="red">Waiting for regional manager</span>'}</dd><dt>Linked outage</dt><dd>${o.oid?`<a href="#outages">${esc(outages.find(x=>x.id===o.oid)?.eq||'Outage')}</a>`:'None'}</dd><dt>Progress</dt><dd>${done} of ${o.steps.length} steps</dd></dl>
+   <div class="pbar" style="margin-bottom:14px"><i style="width:${done/o.steps.length*100}%"></i></div>
+   ${o.status==='Pending approval'?(role==='manager'?`<div class="ctrls" style="margin-bottom:14px"><button class="btn pri" data-act="soapp" data-v="${o.id}">Approve switching order</button></div>`:'<p class="note" style="margin:0 0 14px">Waiting on the regional manager. Switch role to Manager to approve.</p>'):''}
+   <div class="scroll"><table class="tbl stack"><thead><tr><th>#</th><th>Step</th><th>Device</th><th>Done by</th><th>Time</th><th></th></tr></thead><tbody>
+   ${o.steps.map((x,k)=>`<tr class="${x.done?'sdone':k===nxt&&o.status==='In progress'?'snext':''}"><td data-l="#" class="num">${k+1}</td><td data-l="Step">${esc(x.txt)}</td><td data-l="Device" class="num">${esc(x.dev)}</td><td data-l="Done by">${x.done?esc(x.by):'–'}</td><td data-l="Time" class="num">${x.t?hm(x.t):'–'}</td>
+   <td data-l="">${x.done?'<span class="mut">Done</span>':k===nxt&&o.status==='In progress'?`<button class="btn pri sm" data-act="sostep" data-v="${o.id}">Mark done</button>`:''}</td></tr>`).join('')}</tbody></table></div>
+   <p class="note">Steps must be done in order, and each one is signed and time-stamped in the log.</p></div></div>`};
+const DOCS=[];
+sites.forEach((s,i)=>{const d=k=>SIM0-((s.id*37+k*53)%160)*DAY;
+  DOCS.push({t:`${s.name} operating guide`,cat:'Operating guides',sid:s.id,up:d(1),ty:'PDF'},{t:`${s.name} one-line diagram`,cat:'One-line diagrams',sid:s.id,up:d(2),ty:'PDF'},{t:`${s.name} SCADA and access sheet`,cat:'Contacts & access',sid:s.id,up:d(3),ty:'XLSX'})});
+[['Alarm standardization map','Fleet procedures','XLSX'],['Shift turnover checklist','Fleet procedures','DOCX'],['AVR and voltage schedule response','Fleet procedures','DOCX'],['Breaker trip first response','Fleet procedures','DOCX'],
+ ['Switching order template: feeder','Switching templates','DOCX'],['Switching order template: main breaker and MPT','Switching templates','DOCX'],['Switching order template: BESS block','Switching templates','DOCX'],
+ ['Outage summary, week of Nov 23','Outage records','PDF'],['Outage summary, week of Nov 16','Outage records','PDF'],['Site cheatsheet (all customers)','Contacts & access','XLSX']].forEach(([t,cat,ty],k)=>DOCS.push({t,cat,sid:null,up:SIM0-(k*6+2)*DAY,ty}));
+const DCATS=['All','Operating guides','One-line diagrams','Contacts & access','Fleet procedures','Switching templates','Outage records'];
+V.docs=()=>{let L=DOCS.filter(d=>(df.cat==='All'||d.cat===df.cat)&&(df.sid==='All'||String(d.sid)===df.sid||(df.sid==='fleet'&&d.sid==null)));
+  if(df.q){const q=df.q.toLowerCase();L=L.filter(d=>(d.t+d.cat).toLowerCase().includes(q))}
+  L.sort((a,b)=>b.up-a.up);
+  return`<div class="vh"><div><h1>Documents</h1><p class="sub">Early preview. Operating guides, one-line diagrams and procedures in one place, easier than SharePoint. Sample files.</p></div><button class="btn pri" data-act="proto" data-v="Upload would add a file to this library.">Upload</button></div>
+  <div class="docgrid"><nav class="panel cats">${DCATS.map(c=>`<button data-act="dcat" data-v="${c}" class="${df.cat===c?'on':''}"><span>${c}</span><span class="mut">${c==='All'?DOCS.length:DOCS.filter(d=>d.cat===c).length}</span></button>`).join('')}</nav>
+  <div class="panel"><div class="ctrls" style="margin-bottom:12px"><input id="doc-q" data-inp="doc-q" placeholder="Search documents" value="${esc(df.q)}" style="flex:1;min-width:180px;font-size:15px;padding:8px 11px">
+   <select id="doc-site" data-chg="doc-site" aria-label="Site"><option value="All">All sites</option><option value="fleet" ${df.sid==='fleet'?'selected':''}>Fleet-wide only</option>${sites.map(s=>`<option value="${s.id}" ${df.sid===String(s.id)?'selected':''}>${esc(s.name)}</option>`).join('')}</select></div>
+   <p class="mut" style="margin:0 0 6px;font-size:13px">${L.length} document${L.length===1?'':'s'}</p>
+   <div class="doclist">${L.map(d=>`<button class="doc" data-act="proto" data-v="In production this opens ${esc(d.t)}."><span class="ft">${d.ty}</span><span class="dn"><b>${esc(d.t)}</b><span class="mut">${d.sid?esc(S(d.sid).name):'Fleet-wide'} · ${d.cat}</span></span><span class="mut num">Updated ${dshort(d.up)}</span></button>`).join('')||'<p class="mut">No documents match.</p>'}</div></div></div>`};
+
+/* ---------- drawing ---------- */
+let ro=null;
+function drawOneLine(el,s){const W=el.clientWidth,H=el.clientHeight,cx=W/2,nf=s.breakers.length-1,narrow=W<520;
+  const brk=(x,y,b)=>{const c=b.trip?'var(--red)':'var(--ink)';return`<rect x="${x-11}" y="${y-11}" width="22" height="22" rx="2" fill="${b.closed?c:'var(--panel)'}" stroke="${c}" stroke-width="2.5">${b.trip?'<animate attributeName="fill" values="var(--panel);var(--red)" dur="1s" calcMode="discrete" repeatCount="indefinite"/>':''}</rect>`};
+  const m=s.breakers[0];let g=`<line x1="${cx}" y1="34" x2="${cx}" y2="196" stroke="var(--ink)" stroke-width="2.5"/>`;
+  g+=`<text x="${cx+16}" y="26">POI · ${s.comms?s.poi.toFixed(1):'--'} kV</text>${brk(cx,72,m)}<text x="${cx+20}" y="77">${m.id}</text>`;
+  g+=`<circle cx="${cx}" cy="120" r="17" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"/><circle cx="${cx}" cy="142" r="17" fill="none" stroke="var(--ink)" stroke-width="2.5"/><text x="${cx+26}" y="136">MPT ${s.kv}/34.5 kV</text>`;
+  g+=`<line x1="30" y1="200" x2="${W-30}" y2="200" stroke="var(--ink)" stroke-width="5"/><text x="30" y="190">34.5 kV bus</text>`;
+  const per=Math.max(0,s.mw)/Math.max(1,s.breakers.filter((b,k)=>k&&b.closed).length);
+  s.breakers.slice(1).forEach((b,k)=>{const x=30+(W-60)*(k+.5)/nf,c=b.closed?'var(--ink)':'var(--mute)';
+    g+=`<line x1="${x}" y1="200" x2="${x}" y2="${b.closed?330:240}" stroke="${c}" stroke-width="2.5"/>${b.closed?'':`<line x1="${x}" y1="262" x2="${x}" y2="330" stroke="var(--mute)" stroke-width="2.5" stroke-dasharray="4 4"/>`}${brk(x,251,b)}`;
+    g+=`<rect x="${x-16}" y="330" width="32" height="20" fill="${b.closed?'var(--steel)':'none'}" stroke="${c}" stroke-width="1.5"/><text x="${x}" y="${narrow?372:370}" text-anchor="middle">${narrow?'F'+(k+1):b.id}</text><text x="${x}" y="${narrow?390:388}" text-anchor="middle" style="fill:${b.trip?'var(--red)':'var(--mute)'}">${b.trip?'TRIP':b.closed?per.toFixed(0)+' MW':'Open'}</text>`});
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`}
+function drawTrend(el,s){const W=el.clientWidth,H=el.clientHeight,l=50,r=16,t=14,b=26,gap=30,ph=H-t-b-gap,h1=ph*.58,h2=ph-h1;
+  const N=96,T1=now(),T0=T1-DAY;
+  if(!s.tr){let sd=s.id*977;const rr=()=>(sd=sd*16807%2147483647)/2147483647;s.tr=[];
+    for(let k=0;k<=N;k++){const tt=T0+(T1-T0)*k/N,hh=new Date(tt).getHours()+new Date(tt).getMinutes()/60;let mw;
+      if(s.bess)mw=hh>=10&&hh<15?-s.cap*.45:hh>=17&&hh<21?s.cap*.8:s.cap*.05;else mw=s.cap*.86*Math.max(0,Math.sin(Math.PI*(hh-6.5)/11))*(.9+rr()*.1);
+      let kv=s.target+(rr()-.5)*s.dev*.6;if(s.id===14&&k>N-4)kv=s.hi+1.1+rr()*.4;s.tr.push([tt,mw,kv])}
+    const last=s.tr[N];if(!s.bess&&last[1]>1){const f=s.mwT/last[1];s.tr.forEach(p=>{const hh=new Date(p[0]).getHours();if(T1-p[0]<5*HR)p[1]*=f})}}
+  const tr=s.tr,X=tt=>l+(tt-T0)/(T1-T0)*(W-l-r);
+  const mn=Math.min(0,...tr.map(p=>p[1])),mx=s.cap,Y1=v=>t+h1-(v-mn)/(mx-mn)*h1;
+  const kl=s.lo-s.dev,kh=s.hi+s.dev,y2t=t+h1+gap,Y2=v=>y2t+h2-(Math.max(kl,Math.min(kh,v))-kl)/(kh-kl)*h2;
+  let g='';const step=W<520?6:3;
+  for(let k=0;k<=24;k+=step){const tt=T0+k*HR,x=X(tt);g+=`<line x1="${x}" y1="${t}" x2="${x}" y2="${H-b}" stroke="var(--line)"/><text x="${x}" y="${H-6}" text-anchor="middle">${hm(tt)}</text>`}
+  [mn,0,mx/2,mx].filter((v,i,a)=>a.indexOf(v)===i).forEach(v=>{g+=`<text x="${l-6}" y="${Y1(v)+4}" text-anchor="end">${Math.round(v)}</text>`});
+  g+=`<line x1="${l}" y1="${Y1(0)}" x2="${W-r}" y2="${Y1(0)}" stroke="var(--mute)"/>`;
+  const p1=tr.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y1(p[1]).toFixed(1)}`).join('');
+  g+=`<path d="${p1}L${X(T1)},${Y1(0)}L${X(T0)},${Y1(0)}Z" fill="var(--bluebg)"/><path d="${p1}" fill="none" stroke="var(--blue)" stroke-width="2"/><text x="${l+6}" y="${t+14}">MW · capacity ${s.cap}</text>`;
+  g+=`<rect x="${l}" y="${Y2(s.hi)}" width="${W-l-r}" height="${Y2(s.lo)-Y2(s.hi)}" fill="var(--greenbg)"/><text x="${l-6}" y="${Y2(s.hi)+4}" text-anchor="end">${s.hi}</text><text x="${l-6}" y="${Y2(s.lo)+4}" text-anchor="end">${s.lo}</text>`;
+  g+=`<path d="${tr.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y2(p[2]).toFixed(1)}`).join('')}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`;
+  tr.filter(p=>p[2]>s.hi||p[2]<s.lo).forEach(p=>{g+=`<circle cx="${X(p[0])}" cy="${Y2(p[2])}" r="3.5" fill="var(--red)"/>`});
+  g+=`<text x="${l+6}" y="${y2t+14}">POI kV · schedule band shaded</text>`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}">${g}</svg>`}
+
+/* ---------- render / route ---------- */
+function render(){if(ro){ro.disconnect();ro=null}
+  $('#main').innerHTML=V[cur.v]();nav();banner();
+  if(cur.v==='site'){const s=S(cur.id),ol=$('#oneline'),tr=$('#trend');
+    if(ol||tr){const el=ol||tr,f=()=>ol?drawOneLine(ol,s):drawTrend(tr,s);ro=new ResizeObserver(f);ro.observe(el)}}
+  tick()}
+function route(){const h=location.hash.slice(1)||'fleet';
+  if(h.startsWith('site-')){const id=+h.slice(5);if(id!==cur.id)siteTab='overview';cur={v:'site',id:S(id)?id:DEF}}
+  else if(V[h])cur={v:h,id:cur.id};else if(h==='outage-form')return;else cur={v:'fleet',id:cur.id};
+  render();window.scrollTo(0,0)}
+function tick(){const n=now();
+  document.querySelectorAll('[data-clock]').forEach(e=>e.textContent=hms(n));
+  document.querySelectorAll('[data-since]').forEach(e=>e.textContent=dur(n-+e.dataset.since));
+  document.querySelectorAll('[data-until]').forEach(e=>{const r=+e.dataset.until-n;e.textContent=r>0?dur(r):'overdue '+dur(-r)});
+  banner()}
+let toastT;function toast(m){let t=$('.toast');if(!t){t=document.createElement('div');t.className='toast';document.body.append(t)}t.textContent=m;clearTimeout(toastT);toastT=setTimeout(()=>t.remove(),3600)}
+
+/* ---------- dialog ---------- */
+const dlg=$('#dlg');let dlgOk=null,dlgReq=false;
+function ask(title,body,req,ok){$('#dlgT').textContent=title;$('#dlgB').textContent=body;$('#dlgN').value='';$('#dlgE').textContent='';dlgReq=req;dlgOk=ok;try{dlg.showModal()}catch(e){dlg.setAttribute('open','')}$('#dlgN').focus()}
+$('#dlgC').onclick=()=>dlg.close();
+$('#dlgO').onclick=()=>{const v=$('#dlgN').value.trim();if(dlgReq&&!v){$('#dlgE').textContent='A note is required.';return}dlg.close();dlgOk&&dlgOk(v);render()};
+
+/* ---------- horn ---------- */
+let ac=null;
+function beep(){if(!ac||!unackCrit().length)return;try{const o=ac.createOscillator(),g=ac.createGain();o.type='square';o.frequency.value=880;g.gain.value=.05;o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.35)}catch(e){}}
+
+/* ---------- actions ---------- */
+const ACT={
+ 'ff-type':v=>{ff.type=v;render()},
+ 'ff-clear':()=>{ff.type='All';ff.iso='All';ff.cust='All';ff.st='All';render()},
+ 'af-view':v=>{af.view=v;render()},
+ sosel:v=>{soSel=+v;render()},
+ sostep:v=>{const o=sorders.find(x=>x.id===+v),k=o.steps.findIndex(x=>!x.done),st=o.steps[k];st.done=true;st.by=USER();st.t=now();log('Switching',o.sid,`${o.no} step ${k+1} done: ${st.txt} (${st.dev})`);if(o.steps.every(x=>x.done))o.status='Complete';render()},
+ soapp:v=>{const o=sorders.find(x=>x.id===+v);o.status='Approved';o.appr=USER();log('Switching',o.sid,`${o.no} approved`);render();toast(`${o.no} approved.`)},
+ dcat:v=>{df.cat=v;render()},'af-sev':v=>{af.sev=af.sev===v?'All':v;render()},
+ 'af-type':v=>{af.type=v;render()},
+ 'af-clear':()=>{Object.assign(af,{type:'All',iso:'All',cust:'All',st:'All',sev:'All',q:''});render()},
+ ack:v=>{const a=alarms.find(x=>x.id===+v),s=S(a.sid);ask(`Acknowledge: ${STD[a.k].name}`,`${s.name} · ${a.eq} · native tag ${a.raw}. ${STD[a.k].resp}`,a.sev==='Critical'||a.sev==='High',n=>{a.acked=true;a.ackBy=USER();a.ackAt=now();a.note=n;log('Alarm',a.sid,`Acknowledged ${STD[a.k].name}${n?': '+n:''}`)})},
+ tab:v=>{siteTab=v;render()},
+ hmi:v=>{const s=S(+v);log('Note',s.id,`Opened site HMI (${s.hmi})`);toast(`In production this opens the ${s.hmi} HMI at ${s.ip} in a new window.`)},
+ tocall:v=>{const s=S(+v);ask(`Log transmission operator call · ${s.name}`,`POI ${s.poi.toFixed(1)} kV against schedule ${s.lo}–${s.hi} kV. Record who you spoke to and what was approved.`,true,n=>{s.toNote=n;log('Voltage',s.id,'TO call: '+n)})},
+ oapp:v=>{const o=outages.find(x=>x.id===+v);o.status='Approved';log('Outage',o.sid,`Approved outage ${o.eq}, ${dt(o.start)} to ${dt(o.end)}`);render()},
+ orej:v=>{const o=outages.find(x=>x.id===+v);ask('Reject outage request',`${S(o.sid).name} · ${o.eq}. The requester sees this reason.`,true,n=>{o.status='Rejected';log('Outage',o.sid,`Rejected outage ${o.eq}: ${n}`)})},
+ tdone:v=>{const i=items.find(x=>x.id===+v);ask('Resolve item',i.txt,true,n=>{i.done=true;log('Turnover',i.sid,`Resolved: ${i.txt} · ${n}`)})},
+ sweep:()=>{lastSweep=now();const ex=sites.flatMap(s=>s.breakers.filter(b=>!b.closed).map(b=>`${s.name} ${b.id}`));log('Sweep',null,`Hourly substation sweep complete. ${ex.length} exceptions${ex.length?' ('+ex.join(', ')+')':''}.`);render();toast('Sweep logged.')},
+ signoff:()=>{const miss=items.filter(i=>!i.done&&i.pri==='High'&&!i.rev);if(miss.length){$('#so-msg').innerHTML=`<span class="red">${miss.length} High item${miss.length>1?'s':''} not reviewed yet.</span>`;return}log('Turnover',null,`Handoff accepted. ${items.filter(i=>!i.done).length} open items carried over.`);render();toast('Handoff accepted and logged.')},
+ lf:v=>{lf.cat=v;render()},
+ role:v=>{role=v;document.querySelectorAll('[data-act=role]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));render();toast(v==='manager'?'Manager view: approve outages and review handoffs.':'Operator view.')},
+ horn:()=>{if(ac){ac.close();ac=null;$('#horn').textContent='Arm horn';$('#horn').classList.remove('armed');log('Note',null,'Audible horn disarmed');return}try{ac=new AudioContext();$('#horn').textContent='Horn armed';$('#horn').classList.add('armed');log('Note',null,'Audible horn armed');beep()}catch(e){toast('Audio is not available in this browser.')}},
+ later:()=>toast('Planned for a later phase.'),
+ proto:v=>toast(v)};
+document.addEventListener('click',e=>{const t=e.target.closest('[data-act]');if(!t)return;const f=ACT[t.dataset.act];if(typeof f==='function'){e.preventDefault();f(t.dataset.v,t)}});
+document.addEventListener('change',e=>{const t=e.target,k=t.dataset.chg;if(!k)return;
+  if(k==='ff-iso'){ff.iso=t.value;render()}
+  if(k==='ff-cust'){ff.cust=t.value;render()}
+  if(k==='ff-st'){ff.st=t.value;render()}
+  if(k==='doc-site'){df.sid=t.value;render()}
+  if(k==='af-tags'){af.tags=t.checked;render()}
+  if(k==='af-st'){af.st=t.value;render()}
+  if(k==='af-cust'){af.cust=t.value;render()}
+  if(k==='af-iso'){af.iso=t.value;render()}
+  if(k==='site'){location.hash='site-'+t.value}
+  if(k==='trev'){const i=items.find(x=>x.id===+t.dataset.v);i.rev=t.checked;log('Turnover',i.sid,`${t.checked?'Reviewed':'Un-reviewed'}: ${i.txt}`);render()}
+  if(k==='of-site'){const s=S(+t.value);$('#of-eq').innerHTML=['Whole site','MPT / GSU'].concat(s.breakers.map(b=>b.id),s.units.map(u=>u.id)).map(x=>`<option>${x}</option>`).join('')}});
+document.addEventListener('input',e=>{const t=e.target,k=t.dataset.inp;if(!k)return;
+  if(k==='af-q')af.q=t.value;if(k==='doc-q')df.q=t.value;if(k==='lf-q')lf.q=t.value;
+  const pos=t.selectionStart;render();const n=$('#'+t.id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(x){}}});
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
+  if(f.id==='outage-form'){const st=new Date($('#of-start').value).getTime(),en=new Date($('#of-end').value).getTime(),desc=$('#of-desc').value.trim(),by=$('#of-by').value.trim();
+    if(!(en>st)){$('#of-msg').innerHTML='<span class="red">End must be after start.</span>';return}
+    if(!desc||!by){$('#of-msg').innerHTML='<span class="red">Add the requester and scope of work.</span>';return}
+    const o={sid:+$('#of-site').value,eq:$('#of-eq').value,type:$('#of-type').value,start:st,end:en,mw:+$('#of-mw').value||0,status:'Pending',by,so:$('#of-so').value==='1',desc};addO(o);
+    log('Outage',o.sid,`Outage requested by ${by}: ${o.eq}, ${dt(st)} to ${dt(en)}`);render();toast('Request added as Pending. In production the regional manager and outages list would be notified.')}
+  if(f.id==='addti'){addT({pri:$('#ti-pri').value,sid:+$('#ti-site').value||null,txt:$('#ti-txt').value.trim(),due:now()+(+$('#ti-due').value)*HR});log('Turnover',+$('#ti-site').value||null,'Added item: '+$('#ti-txt').value.trim());render()}
+  if(f.id==='addnote'){log('Note',null,$('#note-txt').value.trim());render()}});
+window.addEventListener('hashchange',route);
+setInterval(tick,1000);
+setInterval(()=>{jitter();const a=document.activeElement,busy=a&&/INPUT|SELECT|TEXTAREA/.test(a.tagName);
+  if(!busy&&!dlg.open&&(['fleet','voltage','alarms'].includes(cur.v)||(cur.v==='site'&&siteTab!=='trends')))render();else nav()},5000);
+setInterval(beep,20000);
+route();
+}
+</script>

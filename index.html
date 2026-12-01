@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROCC Console</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="brand"><svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><rect x="1" y="1" width="20" height="20" rx="3" fill="none" stroke="#3a3a3a" stroke-width="2"/><path d="M5 14l4-5 3 3 5-6" fill="none" stroke="#C44827" stroke-width="2.2"/></svg>ROCC Console</div>
+    <div class="clock" data-clock>--:--:--</div>
+    <div class="tstat" id="tstat"></div>
+    <div class="tright">
+      <button class="searchbtn" data-act="palette" aria-label="Search sites and pages">Search sites and pages <span class="kbd">Ctrl K</span></button>
+      <button class="horn" id="horn" data-act="horn">Horn off · arm</button>
+      <span class="who" id="who"></span>
+    </div>
+  </header>
+  <div class="banners" id="banners" aria-live="polite"></div>
+  <nav class="side" id="side" aria-label="Main"></nav>
+  <main id="main"></main>
+</div>
+
+<!-- start of shift -->
+<dialog id="gate" class="gate" aria-labelledby="gT">
+  <form id="gForm" autocomplete="off">
+    <h2 id="gT">Start your shift</h2>
+    <p>Every acknowledgement, call and handoff is logged against your name. Starting the shift also arms the alarm horn, which sounds until each critical alarm is acknowledged.</p>
+    <div class="chips" id="gRecent" style="margin-bottom:10px"></div>
+    <label class="f">Your name<input id="gName" autocomplete="off" spellcheck="false" placeholder="e.g. M. Reyes"></label>
+    <div class="roles" role="radiogroup" aria-label="Role" style="margin-top:12px">
+      <label><input type="radio" name="grole" value="operator" checked><b>Operator</b><small>Monitor, acknowledge, hand off</small></label>
+      <label><input type="radio" name="grole" value="manager"><b>Regional manager</b><small>Approves outages and switching</small></label>
+      <label><input type="radio" name="grole" value="pm"><b>Plant manager</b><small>Requests outages</small></label>
+    </div>
+    <div class="msg red" id="gErr" role="alert"></div>
+    <div class="dacts"><button class="btn pri" type="submit">Start shift</button></div>
+  </form>
+</dialog>
+
+<!-- acknowledge / confirm with note -->
+<dialog id="dlg" aria-labelledby="dlgT">
+  <h2 id="dlgT"></h2>
+  <p id="dlgB"></p>
+  <label class="f"><span id="dlgL">Note</span><textarea id="dlgN"></textarea></label>
+  <div class="msg red" id="dlgE" role="alert"></div>
+  <div class="dacts"><button class="btn" id="dlgC" type="button">Cancel</button><button class="btn pri" id="dlgO" type="button">Confirm</button></div>
+</dialog>
+
+<!-- side drawer for forms -->
+<dialog id="drawer" class="drawer" aria-labelledby="drT">
+  <div class="dhead"><h2 id="drT"></h2><button class="btn sm ghost" id="drX" type="button" aria-label="Close">✕</button></div>
+  <div class="dbody" id="drB"></div>
+  <div class="dfoot"><button class="btn" id="drC" type="button">Cancel</button><button class="btn pri" id="drOk" type="button">Save</button></div>
+</dialog>
+
+<!-- quick search -->
+<dialog id="pal" class="pal" aria-label="Search">
+  <input id="palQ" type="search" placeholder="Type a site, page or action" autocomplete="off">
+  <ul id="palL"></ul>
+  <div class="hint">↑ ↓ to move · Enter to open · Esc to close</div>
+</dialog>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="js/util.js"></script>
+<script src="js/data.js"></script>
+<script src="js/logic.js"></script>
+<script src="js/views-monitor.js"></script>
+<script src="js/views-operate.js"></script>
+<script src="js/views-manage.js"></script>
+<script src="js/map.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
