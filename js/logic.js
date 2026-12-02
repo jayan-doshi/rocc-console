@@ -5,7 +5,7 @@
 const ST={
   user:'',role:'operator',           // set at shift start
   view:'fleet',sid:DEF,siteTab:'overview',
-  fleetMode:'grid',tagBad:false,
+  fleetMode:'grid',wOpen:new Set(),tagBad:false,
   ex:{sc:'All',per:'24h',sig:['mw','kv']},
   ff:{type:'All',iso:'All',cust:'All'},
   af:{view:'active',sev:'All',tags:false,q:'',type:'All',iso:'All',cust:'All'},
@@ -137,3 +137,12 @@ function vband(s){const a=pctPos(s.lo,s.lo,s.hi),b=pctPos(s.hi,s.lo,s.hi),c=pctP
 const sweepDue=()=>lastSweep+HR;
 const sweepLate=()=>now()>sweepDue()+2*MIN;
 function nercClocks(){return sites.flatMap(s=>{const r=[];if(!s.avrEn)r.push({s,t:s.avrEnSince+30*MIN,txt:'AVR disabled'});if(!s.remote)r.push({s,t:s.lrSince+30*MIN,txt:'AVR in local'});if(!s.avrAuto)r.push({s,t:s.avrSince+30*MIN,txt:'AVR not in automatic'});return r}).sort((a,b)=>a.t-b.t)}
+
+/* impact = what an unacknowledged alarm puts at risk. Orders the wall so the worst consequences are handled first (MBS-100). */
+const IMPACT=[
+ ['High','High impact','Grid reliability, NERC compliance or dispatch at risk: unplanned breaker open, AVR, NERC limit, POI voltage, lost comms, basepoint deviation, a High or Critical ROCC rule, or 20 MW or more at risk.'],
+ ['Medium','Medium impact','Production or equipment at risk: inverter faults, curtailment, transformer temperature, hail, or 1 to 20 MW at risk.'],
+ ['Low','Low impact','Nothing lost yet: relay operations, tracker stow, UPS on battery and other information.']];
+const IMPK={BKR_OPEN:'High',AVR_LOCAL:'High',AVR_OFF:'High',AVR_MANUAL:'High',NERC_LATE:'High',POI_OOB:'High',COMMS:'High',BP_DEV:'High',CURT:'Medium',INV_FLT:'Medium',XFMR_TEMP:'Medium',WX_HAIL:'Medium'};
+const impact=a=>{const l=a.loss||0,r=a.k==='RULE';
+  return l>=20||IMPK[a.k]==='High'||(r&&(a.sev==='Critical'||a.sev==='High'))?'High':l>=1||IMPK[a.k]==='Medium'||(r&&a.sev==='Medium')?'Medium':'Low'};

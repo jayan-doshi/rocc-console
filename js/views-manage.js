@@ -152,12 +152,20 @@ function endScenario(){const tr=ST.training;if(!tr)return;tr.undo();
   const x=SCEN.find(z=>z.k===tr.k);ST.training=null;jitter();log('Training',tr.sid,`Training scenario ended: ${x.name}`)}
 
 /* ================= ROCC WALL ================= */
-V.wall=()=>{const n=ST.wallScreen,act=activeA().filter(a=>a.sev!=='Low'&&!quiet(a)).sort((a,b)=>(a.acked-b.acked)||SEVR[a.sev]-SEVR[b.sev]||a.t-b.t);
+/* one short wall row; the arrow opens the detail. Unacknowledged rows flash until someone acknowledges them. */
+function wallRow(a){const s=S(a.sid),open=ST.wOpen.has(a.id),un=!a.acked;
+  return`<div class="wr ${a.sev}${un?' un':''}${open?' open':''}"><button class="wr-h" data-act="wexp" data-v="${a.id}" aria-expanded="${open}"><span class="car" aria-hidden="true"></span><span class="sev ${a.sev}">${a.sev}</span><span class="wr-t"><b>${esc(s.name)}</b> · ${esc(aname(a))}${un&&now()-a.t<5*MIN?' <span class="chip warn">New</span>':''}</span><span class="num">${un?'Waiting '+since(a.t):'Acked'}</span></button>
+   ${open?`<div class="wr-d"><div>${esc(a.eq)} · ${esc(s.cust)} · ${esc(s.loc)} · started ${hm(a.t)}${a.loss?` · <b>${a.loss.toFixed(1)} MW at risk</b>`:''}</div>${un?`<div><b>Next step</b> ${esc(aresp(a))}</div><div><button class="btn sm ${a.sev==='Critical'?'redb':'pri'}" data-act="ack" data-v="${a.id}">Acknowledge</button> <a class="btn sm" href="#site-${s.id}">Open site</a></div>`:`<div class="mut">Acknowledged by ${esc(a.ackBy)} at ${hm(a.ackAt)}${a.note?` · “${esc(a.note)}”`:''}</div>`}</div>`:''}</div>`}
+V.wall=()=>{const n=ST.wallScreen,act=activeA().filter(a=>!quiet(a)).sort((a,b)=>(a.acked-b.acked)||SEVR[a.sev]-SEVR[b.sev]||a.t-b.t);
   const live=sites.filter(s=>s.comms),tot=live.reduce((a,s)=>a+Math.max(0,s.mw),0),cap=Math.round(sites.reduce((a,s)=>a+s.cap,0));
   const issueN=sites.filter(s=>SGRP(s)==='issue'||!s.comms).length,clk=nercClocks(),band=sites.filter(s=>s.comms&&oob(s));
   const ws=weekStart(now()),we=ws+7*DAY,wk=outages.filter(o=>!['Rejected','Complete'].includes(o.status)&&o.end>ws&&o.start<we).sort((a,b)=>a.start-b.start);
   const hi=items.filter(i=>!i.done&&i.pri==='High');
-  const s1=`<section class="ws"><h2>Alarms <span>${act.filter(a=>!a.acked).length} waiting · ${act.length} active</span></h2><div class="wl">${act.slice(0,n?12:7).map(a=>`<div class="wli ${a.sev}"><span class="sev ${a.sev}">${a.sev}</span><span><b>${esc(S(a.sid).name)}</b> · ${esc(aname(a))}${!a.acked&&now()-a.t<5*MIN?' <span class="chip warn">New</span>':''}</span><span class="num ${a.acked?'mut':'red'}">${a.acked?'Acked':'Waiting '+since(a.t)}</span></div>`).join('')||'<div class="wli">No active alarms</div>'}</div></section>`;
+  const wun=act.filter(a=>!a.acked),wak=act.filter(a=>a.acked),room=Math.max(0,(n?40:14)-wun.length);
+  const s1=`<section class="ws"><h2>Alarms <span>${wun.length} waiting · ${act.length} active</span></h2><div class="wl wrs" style="--ph:-${Date.now()%1000}ms">
+   ${IMPACT.map(([k,t,d])=>{const L=wun.filter(a=>impact(a)===k);return L.length?`<div class="wgrp ${k}" title="${esc(d)}"><span>${t}</span><span>${L.length} waiting</span></div>${L.map(wallRow).join('')}`:''}).join('')}
+   ${wak.length?`<div class="wgrp"><span>Acknowledged, still active</span><span>${wak.length}</span></div>${wak.slice(0,room).map(wallRow).join('')}${wak.length>room?`<div class="wmore">+ ${wak.length-room} more acknowledged · <a href="#alarms">see all</a></div>`:''}`:''}
+   ${act.length?'':'<div class="wli">No active alarms</div>'}</div></section>`;
   const s2=`<section class="ws"><h2>Fleet <span>updated <span data-clock></span></span></h2><div class="wbig"><div><b>${Math.round(tot).toLocaleString()}</b><span>MW of ${cap.toLocaleString()}</span></div><div><b class="${issueN?'red':''}">${issueN}</b><span>sites need attention</span></div><div><b>${sites.length-issueN}</b><span>running normally</span></div></div>
    <div class="wgrid">${sites.slice().sort((a,b)=>STR[status(a)]-STR[status(b)]||a.name.localeCompare(b.name)).map(s=>{const st=status(s);return`<div class="wg ${st}"><b>${esc(s.name)}</b><span>${s.comms?s.mw.toFixed(0)+' MW':'No data'}</span></div>`}).join('')}</div></section>`;
   const s3=`<section class="ws"><h2>AVR & voltage <span>${sites.length-sites.filter(avrBad).length} of ${sites.length} AVR auto + remote</span></h2>

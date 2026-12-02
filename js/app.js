@@ -234,6 +234,7 @@ const ACT={
    LAB.bk[v]=close;if(!close)LAB.mistakes.push(`Opened ${v} with no switching order${v==='52-M1'?'. The whole plant dropped offline':''}.`);labLog(`${close?'closed':'opened'} ${v}`);render()},
  labreset:()=>{LAB=LAB0();labLog('reset');render()},
  wscr:v=>{ST.wallScreen=+v;render()},
+ wexp:v=>{v=+v;ST.wOpen.has(v)?ST.wOpen.delete(v):ST.wOpen.add(v);render()},
  fullscreen:()=>{const d=document.documentElement;document.fullscreenElement?document.exitFullscreen():d.requestFullscreen&&d.requestFullscreen().catch(()=>toast('Full screen is not allowed here.'))},
  horn:()=>{if(!ac){armHorn();return}
    if(unackCrit().length){toast('The horn stops by itself once every critical alarm is acknowledged.');return}

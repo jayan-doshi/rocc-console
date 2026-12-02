@@ -458,6 +458,27 @@ body.wall main{padding:16px}
 .wg.med{background:var(--yellowbg);border-color:var(--yellowbd)}
 .wg.outage{background:var(--bluebg);border-color:var(--bluebd)}
 .wg.comms{background:var(--lbl);border:2px dashed var(--slate)}
+.wrs{gap:5px}
+.wgrp{display:flex;justify-content:space-between;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:6px 2px 0;cursor:help}
+.wgrp.High span:first-child{color:var(--red)}.wgrp.Medium span:first-child{color:var(--orange)}
+.wr{--f:var(--slate);--ft:#fff;--fb:var(--lbl);border:1px solid var(--line);border-left:6px solid var(--f);border-radius:9px;background:var(--panel)}
+.wr.Critical{--f:var(--red);--fb:var(--redbg)}.wr.High{--f:var(--orangebd);--fb:var(--orangebg)}.wr.Medium{--f:var(--yellowbd);--ft:var(--ink);--fb:var(--yellowbg)}
+.wr-h{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:14px auto minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 12px;cursor:pointer;font-size:16px;border-radius:8px}
+.wr-h:focus-visible{outline:3px solid var(--ink);outline-offset:1px}
+.wr-t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wr-h .num{font-variant-numeric:tabular-nums;font-weight:700}
+.car::before{content:'';display:block;width:7px;height:7px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+.wr.open .car::before{transform:translateY(2px) rotate(225deg)}
+.wr-d{padding:2px 14px 12px 38px;display:grid;gap:7px;font-size:15px;line-height:1.4}
+/* unacknowledged: full-colour flash once a second, in step across every row (MBS-96) */
+.wr.un{animation:wflash 1s steps(1,end) infinite;animation-delay:var(--ph,0ms)}
+.wr.un .sev{box-shadow:0 0 0 2px #fff}
+@keyframes wflash{0%{background:var(--f);color:var(--ft)}50%{background:var(--fb);color:var(--ink)}}
+@media(prefers-reduced-motion:reduce){.wr.un{animation:none;background:var(--fb)}}
+.wmore{font-size:14px;color:var(--mute);padding:4px 2px}
+.wall1 .wr-h{font-size:24px;padding:12px 18px;grid-template-columns:18px auto minmax(0,1fr) auto}
+.wall1 .wr-d{font-size:20px;padding-left:48px}
+.wall1 .wgrp{font-size:16px}
 .wbig{display:flex;gap:24px;flex-wrap:wrap}
 .wbig div{display:grid}
 .wbig b{font-size:44px;line-height:1.1}
