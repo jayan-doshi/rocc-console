@@ -26,12 +26,13 @@ V.fleet=()=>{
   let body='';
   if(ST.fleetMode==='grid'){const rest=sorted.filter(s=>!incIds.has(s.id));
     body=rest.length?`<div class="sechd"><h2 class="sec">${incIds.size?'Other sites':'All sites'} <span class="n gray">${rest.length}</span></h2></div><div class="tiles">${rest.map(tile).join('')}</div>`:''}
+  if(ST.fleetMode==='panel')body=apView(sorted);
   if(ST.fleetMode==='table')body=`<div class="sechd"><h2 class="sec">All sites <span class="n gray">${sorted.length}</span></h2></div>${fleetTable(sorted)}`;
   if(ST.fleetMode==='map')body=`<div class="sechd"><h2 class="sec">Fleet map <span class="n gray">${sorted.length}</span></h2></div>${fleetMap(sorted)}`;
   return`${pageHead('Fleet overview',[!base.length?'<b>No sites match these filters</b>':bad(incIds.size,`${plural(incIds.size,'site')} need${incIds.size>1?'':'s'} attention`),`${okN} of ${base.length} running normally`,on?`showing ${base.length} of ${sites.length} sites`:'','updated <span data-clock></span>'],
    `<a class="btn" href="#wall">ROCC wall</a>`,
    `${siteFilterBar(ff,'ff',on?`<button class="btn sm" data-act="ff-clear">Clear filters</button>`:'')}
-   <div class="right"><div class="seg" role="group" aria-label="Layout">${[['grid','Grid'],['table','Table'],['map','Map']].map(([k,t])=>`<button data-act="fmode" data-v="${k}" class="${ST.fleetMode===k?'on':''}" aria-pressed="${ST.fleetMode===k}">${t}</button>`).join('')}</div></div>`)}
+   <div class="right"><div class="seg" role="group" aria-label="Layout">${[['panel','Overview'],['grid','Grid'],['table','Table'],['map','Map']].map(([k,t])=>`<button data-act="fmode" data-v="${k}" class="${ST.fleetMode===k?'on':''}" aria-pressed="${ST.fleetMode===k}">${t}</button>`).join('')}</div></div>`)}
   <section class="stats">
    <div class="stat"><div class="l">Output${scope}</div><div class="v">${tot.toLocaleString(undefined,{maximumFractionDigits:0})} <small>MW</small></div><div class="d">of ${cap.toLocaleString()} MW capacity · ${cap?Math.round(tot/cap*100):0}%</div><div class="pbar"><i style="width:${cap?Math.min(100,tot/cap*100):0}%"></i></div></div>
    <a class="stat" href="#alarms"><div class="l">Unacknowledged alarms</div><div class="v ${un?'red':''}">${un}</div><div class="d">${act.length} active · ${crit} critical</div></a>
@@ -70,7 +71,7 @@ const STC={trip:'var(--red)',crit:'var(--red)',warn:'var(--orangebd)',med:'var(-
 /* sites inside an alert: Indji polygons when given, otherwise the sample circles */
 const inRing=(x,y,r)=>{let c=false;for(let i=0,j=r.length-1;i<r.length;j=i++){const[xi,yi]=r[i],[xj,yj]=r[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c};
 const inGeo=(s,g)=>(g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[]).some(p=>inRing(s.lon,s.lat,p[0]));
-const wxSites=w=>sites.filter(s=>w.geo?inGeo(s,w.geo):w.lat!=null&&Math.hypot(s.lat-w.lat,(s.lon-w.lon)*.8)<=w.r);
+const wxSites=w=>sites.filter(s=>w.sids?w.sids.includes(s.id):w.geo?inGeo(s,w.geo):w.lat!=null&&Math.hypot(s.lat-w.lat,(s.lon-w.lon)*.8)<=w.r);
 /* live map when the map library loaded, drawn outline when offline */
 function fleetMap(list){if(typeof FM==='undefined'||!FM.ok())return fleetMapSvg(list);FM.list=list;const wxOn=ST.mapWx!==false;
   return`<div class="mapwrap"><div class="panel lwrap"><div id="fmap" class="lmap"></div>
@@ -79,14 +80,14 @@ function fleetMap(list){if(typeof FM==='undefined'||!FM.ok())return fleetMapSvg(
 function fleetMapSvg(list){
   const land=`<path class="land" d="${US.map((p,i)=>`${i?'L':'M'}${PX(p[0]).toFixed(1)},${PY(p[1]).toFixed(1)}`).join('')}Z"/>`;
   const isos=[['ERCOT',30.6,-98.6],['PJM',40.6,-79.6],['MISO',43.5,-91.5],['SPP',38.2,-99.5],['WECC',40.5,-116]].map(([t,la,lo])=>`<text class="iso" x="${PX(lo)}" y="${PY(la)}" text-anchor="middle">${t}</text>`).join('');
-  const wx=WX.map(w=>`<circle class="wx" cx="${PX(w.lon)}" cy="${PY(w.lat)}" r="${w.r*20}"><title>${esc(w.name)} · ${esc(w.area)}</title></circle>`).join('');
+  const wx=WX.filter(w=>w.lat!=null).map(w=>`<circle class="wx" cx="${PX(w.lon)}" cy="${PY(w.lat)}" r="${w.r*20}"><title>${esc(w.name)} · ${esc(w.area)}</title></circle>`).join('');
   const dots=list.slice().sort((a,b)=>STR[status(b)]-STR[status(a)]).map(s=>{const st=status(s),r=6+Math.min(10,s.cap/60),x=PX(s.lon),y=PY(s.lat);
     return`<a href="#site-${s.id}" aria-label="${esc(s.name)}: ${esc(STL[st])}"><title>${esc(s.name)} · ${esc(STL[st])} · ${s.comms?s.mw.toFixed(0)+' MW':'no data'}</title><circle cx="${x}" cy="${y}" r="${r}" fill="${STC[st]}" ${st==='comms'?'stroke-dasharray="3 2"':''}/>${st!=='ok'?`<text class="lbl" x="${x+r+4}" y="${y+4}">${esc(s.name)}</text>`:''}</a>`}).join('');
   return`<div class="mapwrap"><div class="panel map"><svg viewBox="0 0 950 540" role="img" aria-label="Map of fleet sites by status">${land}${isos}${wx}${dots}</svg>
    <div class="legend" style="margin:6px 8px 0">${['trip','warn','med','outage','comms','ok'].map(k=>`<span><i style="background:${STC[k]};border-radius:50%"></i>${STL[k]}</span>`).join('')}<span><i style="background:rgba(44,100,181,.15);border:1px dashed var(--bluebd);border-radius:50%"></i>Weather alert</span></div></div>${mapSide(list)}</div>`}
-function mapSide(list){return`<div class="stack3"><div class="panel"><h2>Weather alerts</h2><div class="wxlist">${WX.map(w=>{const ws=wxSites(w);return`<div class="wxi"><b>${esc(w.name)}</b><br>${esc(w.area)} · until ${hm(w.until)}<div style="margin-top:6px">${ws.length?`Sites inside: ${ws.map(s=>`<a href="#site-${s.id}">${esc(s.name)}</a>`).join(', ')}`:'No sites inside'}</div><div class="mut" style="margin-top:6px;font-size:13px">${esc(w.act)}</div></div>`}).join('')}</div>
-    <div class="ctrls" style="margin-top:12px"><button class="btn sm" data-act="proto" data-v="In production this opens Indji with the fleet layer.">Open full forecast in Indji ↗</button></div><p class="note">${FM&&FM.src.name==='Indji'?`Live from Indji · updated ${hm(FM.src.at)}`:'Sample alerts. Live Indji alerts show here once it is connected.'}</p></div>
-   <div class="panel"><h2>Sites by region</h2><dl class="dl">${ISOS.map(i=>{const L=list.filter(s=>s.iso===i);return L.length?`<dt>${i}</dt><dd>${L.length} sites · ${L.filter(s=>SGRP(s)==='issue'||!s.comms).length} need attention</dd>`:''}).join('')}</dl></div></div>`}
+function mapSide(list){return`<div class="stack3"><div class="panel"><h2>Weather alerts</h2><div class="wxlist">${WX.map(w=>{const ws=wxSites(w);return`<div class="wxi"><b>${esc(w.name)}</b><br>${esc(w.area)}${w.until?' · until '+hm(w.until):''}<div style="margin-top:6px">${ws.length?`Sites inside: ${ws.map(s=>`<a href="#site-${s.id}">${esc(s.name)}</a>`).join(', ')}`:'No sites inside'}</div><div class="mut" style="margin-top:6px;font-size:13px">${esc(w.act)}</div></div>`}).join('')||'<p class="mut" style="margin:0">No active weather alerts at any site.</p>'}</div>
+    <div class="ctrls" style="margin-top:12px"><button class="btn sm" data-act="proto" data-v="In production this opens Indji with the fleet layer.">Open full forecast in Indji ↗</button></div><p class="note">${FM.src.name==='Indji'?`Live from Indji · updated ${hm(FM.src.at)}`:FM.src.name==='NWS'?`Live from the National Weather Service at each site · radar from NWS NEXRAD · updated ${hm(FM.src.at)}. Indji replaces this once its key is set.`:'Sample alerts. Live weather loads when the page is online.'}</p></div>
+   <div class="panel"><h2>Sites by region</h2><dl class="dl">${ISOS.map(i=>{const L=list.filter(s=>s.iso===i);return L.length?`<dt>${i}</dt><dd>${plural(L.length,"site")} · ${L.filter(s=>SGRP(s)==='issue'||!s.comms).length} need attention</dd>`:''}).join('')}</dl></div></div>`}
 
 /* ================= ALARMS ================= */
 function alarmPool(){const af=ST.af,sm=s=>siteMatch(af,s);

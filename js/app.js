@@ -139,6 +139,12 @@ const ACT={
  'af-clear':()=>{Object.assign(ST.af,{type:'All',iso:'All',cust:'All',sev:'All',q:''});render()},
  fmode:v=>{ST.fleetMode=v;render()},
  mapfit:()=>{FM.fitKey='';FM.draw()},
+ apsite:v=>{v=+v;const ap=ST.ap;ap.sys=null;ap.sid=ap.sid===v?null:v;render()},
+ apsys:v=>{ST.ap.sys=ST.ap.sys===v?null:v;render()},
+ apf:v=>{ST.ap.f=ST.ap.f===v?null:v;render()},
+ /* master warning/caution: jump straight to the site and system whose alarm has waited longest */
+ apmaster:v=>{const hit=sites.filter(s=>siteMatch(ST.ff,s)).map(apSite).flatMap(o=>o.sy.filter(y=>y.un&&y.lv===v).map(y=>({o,y,t:Math.min(...y.al.filter(a=>!a.acked).map(a=>a.t))}))).sort((a,b)=>a.t-b.t)[0];
+  if(!hit)return;Object.assign(ST.ap,{sid:hit.o.s.id,sys:hit.y.k,f:null});render();const el=$('#ap-open');if(el)el.scrollIntoView({block:'center',behavior:'smooth'})},
  mapwx:()=>{ST.mapWx=ST.mapWx===false;render()},
  'af-view':v=>setF(ST.af,'view',v),'af-sev':v=>setF(ST.af,'sev',ST.af.sev===v?'All':v),
  'alarm-csv':()=>{const L=alarmPool().L;download('rocc-alarms.csv',toCSV([['Severity','Alarm','Equipment','Site','Customer','State','Started','Acknowledged by','Note','MW loss','Site tag'],...L.map(a=>[a.sev,aname(a),a.eq,S(a.sid).name,S(a.sid).cust,a.state,dt(a.t),a.ackBy||'',a.note||'',a.loss||'',a.raw])]));toast(`${plural(L.length,'alarm')} exported (current filters).`)},

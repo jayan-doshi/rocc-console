@@ -5,7 +5,7 @@
 const ST={
   user:'',role:'operator',           // set at shift start
   view:'fleet',sid:DEF,siteTab:'overview',
-  fleetMode:'grid',wOpen:new Set(),tagBad:false,
+  fleetMode:'panel',ap:{sid:null,sys:null,f:null},wOpen:new Set(),tagBad:false,
   ex:{sc:'All',per:'24h',sig:['mw','kv']},
   ff:{type:'All',iso:'All',cust:'All'},
   af:{view:'active',sev:'All',tags:false,q:'',type:'All',iso:'All',cust:'All'},

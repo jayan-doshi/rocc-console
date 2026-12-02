@@ -1,6 +1,6 @@
 # ROCC Console (front-end demo)
 
-Open `index.html` in a browser, or use the Vercel link. No build step. All live data is simulated in `js/data.js`, except the weather alerts once Indji is connected.
+Open `index.html` in a browser, or use the Vercel link. No build step. All plant data is simulated in `js/data.js`. Weather on the map is live (National Weather Service now, Indji once connected).
 
 | File | What it holds |
 |---|---|
@@ -8,7 +8,8 @@ Open `index.html` in a browser, or use the Vercel link. No build step. All live 
 | `js/util.js` | Helpers, the simulated clock (starts 13:40), CSV download |
 | `js/data.js` | Fleet from the site cheatsheet, plus simulated alarms, outages, rules, work orders, access, compliance dates, weather and training scenarios |
 | `js/logic.js` | UI state, site status, data freshness, alarm-rule engine, breaker cause (switching orders / outages), NERC 30-minute escalation, TO approval windows, alarm shelving and suppression, outage start/end |
-| `js/views-monitor.js` | Fleet (grid / table / map), Alarms, AVR & voltage, Site details |
+| `js/views-monitor.js` | Fleet (overview / grid / table / map), Alarms, AVR & voltage, Site details |
+| `js/views-overview.js` | "Airplane overview" (Fleet > Overview): master warning and caution, fleet system lights, site lights by region, drop-down to site systems and equipment |
 | `js/views-operate.js` | Outages, Switching orders, Shift turnover with the hourly sweep, Event log, Reports & export |
 | `js/views-manage.js` | Alarm rules, Data & tags, Compliance, Site access, Documents, Training (scenarios + control lab), ROCC wall |
 | `js/map.js` | Live fleet map (Leaflet, Esri light gray basemap). Kept alive between refreshes; loads Indji alerts from `/api/weather` |
@@ -64,6 +65,10 @@ When a patch is approved, open a pull request on GitHub from `development` to `m
 
 ## Connect Indji (weather on the map)
 
-1. Vercel > Project > Settings > Environment Variables: add `INDJI_API_KEY` and `INDJI_ALERTS_URL`, then redeploy.
-2. Map Indji's fields in `toAlerts()` in `api/weather.js` once we have their API docs.
-3. Until then the map shows the sample alerts. The map needs internet for its basemap; offline it falls back to the drawn outline.
+Weather source, best first: Indji > National Weather Service (live alerts at each site plus NEXRAD radar, free, no key) > sample alerts (offline only).
+
+1. Vercel > Project > Settings > Environment Variables (Production and Preview): `INDJI_API_KEY`, `INDJI_API_SECRET`, and `INDJI_ALERTS_URL` (the Indji address for active alerts; ask Indji support). Optional `INDJI_AUTH`: `basic` (default), `bearer`, `headers` or `query`.
+2. Redeploy, then open `/api/weather`. It says whether Indji answered and never shows the key. If it answers 401 or 403, try another `INDJI_AUTH`.
+3. If Indji names its fields differently, adjust `toAlerts()` in `api/weather.js`.
+
+The map needs internet for its basemap; offline it falls back to the drawn outline.
