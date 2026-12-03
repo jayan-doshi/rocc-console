@@ -24,7 +24,7 @@ function apRows(s,k){const R=[],c=s.comms;
     [b.why,!b.closed&&b.since?'since '+hm(b.since):'',b.unk?'Check it in the HMI':''].filter(Boolean).join(' · ')]));
   if(k==='avr'){const t=(tag,ok,on,off,lbl)=>R.push([noTag(s,tag)?'x':ok?'g':'r',lbl,noTag(s,tag)?'No tag':ok?on:off,noTag(s,tag)?'Not mapped, check the HMI':'']);
     t('avrEn',s.avrEn,'On','Off','AVR enabled');t('avrAuto',s.avrAuto,'Automatic','Manual','AVR mode');t('lr',s.remote,'Remote','Local','Control');
-    nercClocks().filter(x=>x.s===s).forEach(x=>R.push(['r','NERC 30-minute limit',due(x.t,'{d} left','overdue by {d}'),x.txt,true]))}
+    nercClocks().filter(x=>x.s===s).forEach(x=>R.push(['r','NERC 30-minute limit',nercDue(x.t,false),x.txt+' · log the TO call to stop the clock',true]))}
   if(k==='gen'){const u=s.units,run=u.filter(x=>x.st==='run').length,f=u.filter(x=>x.st==='fault'),off=u.filter(x=>x.st==='off');
     R.push([f.length?'a':off.length?'b':'g',s.bess?'PCS units running':'Inverters running',`${run} of ${u.length}`,[f.length?`${f.length} faulted`:'',off.length?`${off.length} off behind an open feeder`:''].filter(Boolean).join(' · ')]);
     f.forEach(x=>R.push(['a',x.id,'Fault','']));

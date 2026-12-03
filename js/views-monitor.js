@@ -136,18 +136,19 @@ V.voltage=()=>{
   const clk=nercClocks();
   const rows=sites.map(s=>{let rank=3,txt='<span class="grn">In compliance</span>';
     const ck=clk.find(c=>c.s===s);
-    if(ck){rank=0;txt=`<span class="red">${esc(ck.txt)} · NERC limit ${due(ck.t)}</span>`}
+    if(ck){rank=0;txt=`<span class="red">${esc(ck.txt)} · ${nercDue(ck.t)}</span><div style="font-size:13px;margin-top:4px">Log the TO call to stop the clock</div>`}
+    else if(avrBad(s)&&s.to){rank=0;txt=`<span class="red">${esc(!s.avrEn?'AVR disabled':!s.remote?'AVR in local':'AVR not in automatic')}</span><div style="font-size:13px;margin-top:4px">TO told at ${hm(s.to.t)} by ${esc(s.to.by)}</div>`}
     else if(!s.comms){rank=1;txt='<span class="mut">No data · comms lost</span>'}
     else if(oob(s)){rank=1;txt=`<span class="chip warn">Outside band ${since(s.oobSince||now())}</span><div style="font-size:13px;margin-top:4px">${toTxt(s)}</div>`}
     else if(noTag(s,'avrAuto')){rank=2;txt='<span style="color:var(--orange)">Can’t verify: no AVR tag. Check the HMI</span>'}
     return{s,rank,txt}}).sort((a,b)=>a.rank-b.rank||a.s.name.localeCompare(b.s.name));
   const nc=rows.filter(r=>r.rank===0),ob=rows.filter(r=>r.rank===1&&r.s.comms);
-  return`${pageHead('AVR & voltage',[bad(nc.length,`${nc.length} AVR non-compliant`),bad(ob.length,`${ob.length} outside voltage band`,'org'),clk[0]?`nearest NERC deadline ${due(clk[0].t)} (${esc(clk[0].s.name)})`:'no NERC clocks running'],'','',{sub:'AVR enabled, automatic and remote, plus POI voltage against each site’s schedule.'})}
+  return`${pageHead('AVR & voltage',[bad(nc.length,`${nc.length} AVR non-compliant`),bad(ob.length,`${ob.length} outside voltage band`,'org'),clk[0]?`${esc(clk[0].s.name)}: ${nercDue(clk[0].t)}`:'no NERC clocks running'],'','',{sub:'AVR enabled, automatic and remote, plus POI voltage against each site’s schedule.'})}
   <div class="kpis"><div class="kpi ${nc.length?'bad':''}"><div class="l">AVR auto + remote${sites.some(s=>noTag(s,'avrAuto'))?` · ${sites.filter(s=>noTag(s,'avrAuto')).length} with no tag`:''}</div><div class="v">${sites.length-nc.length} <small>/ ${sites.length}</small></div></div>
   <div class="kpi ${ob.length?'warn':''}"><div class="l">POI in band</div><div class="v">${sites.filter(s=>s.comms&&!oob(s)).length} <small>/ ${sites.filter(s=>s.comms).length}</small></div></div>
-  <div class="kpi ${clk.length?'bad':''}"><div class="l">Nearest NERC deadline${clk[0]?' · '+esc(clk[0].s.name):''}</div><div class="v">${clk[0]?due(clk[0].t,'{d}','Overdue by {d}'):'None'}</div></div></div>
-  <div class="panel scroll" style="padding:4px 8px"><table class="tbl"><thead><tr><th>Site</th><th>Region</th><th>AVR</th><th>Mode</th><th>Control</th><th>POI kV</th><th>Bus kV</th><th>Schedule</th><th style="min-width:150px">Band</th><th>Status</th><th></th></tr></thead><tbody>
-  ${rows.map(({s,txt,rank})=>`<tr class="${rank===0?'hl':rank===1&&s.comms?'hlo':''}"><td><a href="#site-${s.id}">${esc(s.name)}</a></td><td>${s.iso}</td>
+  <div class="kpi ${clk.length?'bad':''}"><div class="l">Nearest NERC limit${clk[0]?' · '+esc(clk[0].s.name):''}</div><div class="v">${clk[0]?nercDue(clk[0].t,false):'None'}</div></div></div>
+  <div class="panel scroll" style="padding:4px 8px"><table class="tbl"><thead><tr><th>Site</th><th>AVR</th><th>Mode</th><th>Control</th><th>POI kV</th><th>Bus kV</th><th>Schedule</th><th style="min-width:150px">Band</th><th>Status</th><th></th></tr></thead><tbody>
+  ${rows.map(({s,txt,rank})=>`<tr class="${rank===0?'hl':rank===1&&s.comms?'hlo':''}"><td><a href="#site-${s.id}">${esc(s.name)}</a></td>
   <td>${noTag(s,'avrEn')?NT:s.avrEn?'<span class="chip ok">Enabled</span>':'<span class="chip bad">Disabled</span>'}</td><td>${noTag(s,'avrAuto')?NT:s.avrAuto?'<span class="chip ok">Auto</span>':'<span class="chip bad">Manual</span>'}</td><td>${noTag(s,'lr')?NT:s.remote?'<span class="chip ok">Remote</span>':'<span class="chip bad">Local</span>'}</td>
   <td class="num ${oob(s)&&s.comms?'red':''}">${s.comms?s.poi.toFixed(1):'--'}${s.vAt==='bus'?' <span class="chip warn" title="Read from the 34.5 kV bus and scaled to the POI">bus</span>':''}</td><td class="num">${s.comms?s.bus.toFixed(2):'--'}</td><td class="num">${s.lo}–${s.hi}</td><td style="min-width:150px">${s.comms?vband(s):freshTag(s)}</td><td>${txt}</td>
   <td>${rank<2&&s.comms?`<button class="btn sm" data-act="tocall" data-v="${s.id}">Log TO call</button>`:''}</td></tr>`).join('')}</tbody></table></div>
@@ -183,7 +184,7 @@ V.site=()=>{
   if(tab==='control'){const dv=bpdev(s);
     body=`<div class="pcgrid">
     <div class="panel"><h2>Automatic voltage regulator</h2>${noTag(s,'avrAuto')?'<p class="note red" style="margin:0 0 10px">No AVR tags are mapped for this site (Bazefield). The values below are not live, so check the HMI.</p>':''}<dl class="dl"><dt>AVR</dt><dd>${s.avrEn?'<span class="grn">Enabled</span>':'<span class="red">Disabled</span>'}</dd><dt>Mode</dt><dd>${s.avrAuto?'<span class="grn">Automatic</span>':'<span class="red">Manual</span>'}</dd><dt>Control</dt><dd>${s.remote?'<span class="grn">Remote</span>':'<span class="red">Local</span>'}</dd>
-    ${nercClocks().filter(c=>c.s===s).map(c=>`<dt>NERC limit</dt><dd class="red">${esc(c.txt)} · ${due(c.t,'{d} left','overdue by {d}')}</dd>`).join('')}</dl></div>
+    ${nercClocks().filter(c=>c.s===s).map(c=>`<dt>NERC limit</dt><dd class="red">${esc(c.txt)} · ${nercDue(c.t,false)}</dd>`).join('')}</dl></div>
     <div class="panel"><h2>Voltage schedule</h2><dl class="dl"><dt>POI voltage</dt><dd class="${oob(s)?'red':''}">${s.poi.toFixed(1)} kV</dd><dt>Schedule</dt><dd>${s.target} kV (${s.lo}–${s.hi})</dd><dt>34.5 kV bus (low side)</dt><dd>${s.comms?s.bus.toFixed(2)+' kV':'--'}</dd>
     <dt>Schedule checked at</dt><dd>${s.vAt==='poi'?'POI, high side (metered)':'<span class="chip warn">34.5 kV bus, scaled to POI</span>'}</dd></dl>
     ${s.vAt==='bus'?'<p class="note">This site’s voltage tag reads the low-side bus, not the POI meter. Confirm the tag mapping before relying on it for the schedule.</p>':''}<div style="margin-top:14px">${vband(s)}</div></div>

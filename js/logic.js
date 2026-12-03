@@ -136,7 +136,11 @@ function vband(s){const a=pctPos(s.lo,s.lo,s.hi),b=pctPos(s.hi,s.lo,s.hi),c=pctP
 /* ---------- sweep and banners ---------- */
 const sweepDue=()=>lastSweep+HR;
 const sweepLate=()=>now()>sweepDue()+2*MIN;
-function nercClocks(){return sites.flatMap(s=>{const r=[];if(!s.avrEn)r.push({s,t:s.avrEnSince+30*MIN,txt:'AVR disabled'});if(!s.remote)r.push({s,t:s.lrSince+30*MIN,txt:'AVR in local'});if(!s.avrAuto)r.push({s,t:s.avrSince+30*MIN,txt:'AVR not in automatic'});return r}).sort((a,b)=>a.t-b.t)}
+/* VAR-002: the TO must be told within 30 minutes of an AVR status change. Logging the TO call after the change stops that clock. */
+function nercClocks(){return sites.flatMap(s=>{const r=[],add=(since,txt)=>{if(!(s.to&&s.to.t>=since))r.push({s,t:since+30*MIN,txt})};
+  if(!s.avrEn)add(s.avrEnSince,'AVR disabled');if(!s.remote)add(s.lrSince,'AVR in local');if(!s.avrAuto)add(s.avrSince,'AVR not in automatic');return r}).sort((a,b)=>a.t-b.t)}
+/* the NERC limit counts down; once passed it shows the fixed time it passed, it never counts up */
+const nercDue=(t,lbl=true)=>due(t,lbl?'{d} left on the NERC limit':'{d} left',`${lbl?'NERC limit p':'P'}assed at ${hm(t)}`);
 
 /* impact = what an unacknowledged alarm puts at risk. Orders the wall so the worst consequences are handled first (MBS-100). */
 const IMPACT=[
