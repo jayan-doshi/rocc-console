@@ -536,14 +536,48 @@ body.wall main{padding:16px}
 .ape h4{margin:0 0 6px;font-size:15px}
 .apt td{vertical-align:middle}
 .apa{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
-.units{display:flex;flex-wrap:wrap;gap:3px;margin-top:10px}
-.units .u{width:14px;height:14px;border-radius:3px;background:var(--greenbd)}
-.units .u.fault{background:var(--orangebd)}.units .u.off{background:var(--bluebd)}
+.ape .units{display:flex;flex-wrap:wrap;gap:3px;margin-top:10px}
+.ape .units .u{width:14px;height:14px;padding:0;border:0;border-radius:3px;background:var(--greenbd)}
+.ape .units .u.fault{background:var(--orangebd)}.ape .units .u.off{background:var(--bluebd)}
 .aphint{color:var(--mute);margin:12px 0 0;font-size:14px}
 .apkey{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:14px;font-size:12px;color:var(--mute)}
 .apkey .lamp{width:10px;height:10px;margin-right:5px;vertical-align:-1px}
 @media(prefers-reduced-motion:reduce){.master.lit,.apl.un,.an.un,.apsy.un .lamp{animation:none}}
 @media(max-width:1150px){.aptop{grid-template-columns:1fr 1fr}.annun{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}.aps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+.apdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--line)}
+.apdot.ok{background:var(--greenbd)}.apdot.warn{background:var(--orangebd)}.apdot.bad{background:var(--red)}
+
+/* ---------- outage documents + in-tool viewer (MBS-117, MBS-131) ---------- */
+.odocs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+.odoc{all:unset;cursor:pointer;display:inline-flex;gap:6px;align-items:center;font-size:13px;border:1px solid var(--line);border-radius:6px;padding:2px 8px;background:var(--panel)}
+.odoc:hover{border-color:var(--ink)}.odoc:focus-visible{outline:2px solid var(--ink)}
+.odoc i{font-style:normal;font-size:11px;font-weight:700;color:var(--red)}
+.attach{cursor:pointer}.attach input{display:none}
+dialog.drawer.viewer{width:min(1000px,96vw)}
+.viewer .dfoot{display:none}
+.vwrap{height:calc(100vh - 170px);min-height:360px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--val)}
+.vwrap iframe,.vwrap img{width:100%;height:100%;border:0;object-fit:contain;background:#fff}
+.vsample{padding:40px;max-width:640px;margin:30px auto;background:#fff;border:1px solid var(--line);box-shadow:var(--sh);border-radius:6px;font-size:14px}
+.vsample h3{margin:0 0 6px}.vsample .ln{height:9px;border-radius:4px;background:var(--lbl);margin:10px 0}
+.vmeta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mute);margin-bottom:10px}
+/* ---------- inverter power vs irradiance (MBS-111) ---------- */
+button.u{font:inherit;color:inherit;text-align:left;cursor:pointer}
+button.u:hover{outline:2px solid var(--ink)}button.u.sel{outline:3px solid var(--ink);outline-offset:1px}
+.invch{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
+.invch .hd{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;margin-bottom:6px}
+#invtrend{height:260px;min-height:260px}
+#invtrend text{font-size:12px;fill:var(--mute)}
+
+.chip.imp.High{background:var(--redbg);color:var(--red);font-weight:700}.chip.imp.Medium{background:var(--orangebg);color:var(--orange);font-weight:700}.chip.imp.Low{background:var(--lbl);color:var(--mute)}
+.wgrp em{font-style:normal;font-weight:400;text-transform:none;letter-spacing:0}
+.odocw{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:6px;background:var(--panel);overflow:hidden}
+.odocw .odoc{border:0;border-radius:0}.odocw:hover{border-color:var(--ink)}
+.odx{all:unset;cursor:pointer;padding:0 7px;color:var(--mute);border-left:1px solid var(--line);font-size:14px}
+.odx:hover{background:var(--redbg);color:var(--red)}.odx:focus-visible{outline:2px solid var(--ink)}
+.ctip{position:absolute;top:8px;display:none;pointer-events:none;background:#fff;border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px rgba(58,58,58,.15);padding:6px 9px;font-size:13px;line-height:1.45;white-space:nowrap;z-index:5}
+.cline{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;pointer-events:none}
+.crumb{font-size:12px;color:var(--mute);margin-bottom:3px;letter-spacing:.02em}
 
 /* ---------- escalation path (display only) ---------- */
 .ar-esc{margin-top:6px}

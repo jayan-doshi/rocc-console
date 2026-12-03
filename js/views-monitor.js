@@ -110,14 +110,16 @@ V.alarms=()=>{
    <label class="chk"><input type="checkbox" data-chg="af-tags" ${af.tags?'checked':''}>Show site tags</label>`)}
   <section class="sevtiles">${SEVS.map(v=>{const x=sc(v),w=x.filter(a=>a.state==='Active'&&!a.acked&&!quiet(a)).length;return`<button class="sevt ${af.sev===v?'on':''}" data-act="af-sev" data-v="${v}" aria-pressed="${af.sev===v}"><span class="sev ${v}">${v}</span><b class="${v==='Critical'&&x.length?'red':''}">${x.length}</b><span class="mut">${w} waiting</span></button>`}).join('')}</section>
   ${groups.map(([t,g])=>`<h2 class="sec">${t} <span class="n ${t.startsWith('Waiting')?'':'gray'}">${g.length}</span></h2><div class="alist">${g.map(alarmRow).join('')}</div>`).join('')||`<div class="panel empty"><b>No alarms match.</b><span class="mut">Try clearing a filter.</span></div>`}
-  <div class="sechd" style="margin-top:36px"><h2 class="sec">Alarm standardization map</h2><button class="btn sm" data-act="xmap">Map a site tag</button></div><p class="sub" style="margin:-8px 0 12px">One standard alarm per event, whatever the site's SCADA calls it. Maintained by the ROCC, not the vendor.</p>
-  <div class="panel scroll" style="padding:4px 8px"><table class="tbl"><thead><tr><th>Standard alarm</th><th>Severity</th><th>Operator response</th><th>Native tags seen across sites</th></tr></thead><tbody>
-  ${Object.entries(STD).map(([k,d])=>`<tr><td><b>${d.name}</b></td><td><span class="sev ${d.sev}">${d.sev}</span></td><td style="max-width:380px">${d.resp}</td><td><div class="chips">${RAW[k](k==='INV_FLT'?'INV-07':'52-F2').map(r=>`<span class="chip">${esc(r)}</span>`).join('')}${(XMAP[k]||[]).map(x=>`<span class="chip info" title="Added by ${esc(x.by)}${x.sid?' for '+esc(S(x.sid).name):''}">${esc(x.tag)}</span>`).join('')}</div></td></tr>`).join('')}
+  <div class="sechd" style="margin-top:36px"><h2 class="sec">Impact levels</h2><span class="chip warn">Draft · to be agreed by the team</span></div><p class="sub" style="margin:-8px 0 12px">How the ROCC wall orders unacknowledged alarms. Impact is what the alarm puts at risk, which is not always the same as its severity.</p>
+  <div class="panel" style="padding:4px 8px;margin-bottom:8px"><table class="tbl"><thead><tr><th>Impact</th><th>Meaning</th><th>Standard alarms</th><th>Waiting now</th></tr></thead><tbody>${IMPACT.map(([k,t,d])=>`<tr><td><span class="chip imp ${k}">${t}</span></td><td style="width:38%;min-width:260px">${esc(d)}</td><td><div class="chips">${Object.keys(STD).filter(x=>(IMPK[x]||'Low')===k).map(x=>`<span class="chip">${esc(STD[x].name)}</span>`).join('')}</div></td><td class="num">${activeA().filter(a=>!a.acked&&!quiet(a)&&impact(a)===k).length}</td></tr>`).join('')}</tbody></table></div>
+  <div class="sechd" style="margin-top:28px"><h2 class="sec">Alarm standardization map</h2><button class="btn sm" data-act="xmap">Map a site tag</button></div><p class="sub" style="margin:-8px 0 12px">One standard alarm per event, whatever the site's SCADA calls it. Maintained by the ROCC, not the vendor.</p>
+  <div class="panel scroll" style="padding:4px 8px"><table class="tbl"><thead><tr><th>Standard alarm</th><th>Severity</th><th>Impact</th><th>Operator response</th><th>Native tags seen across sites</th></tr></thead><tbody>
+  ${Object.entries(STD).map(([k,d])=>`<tr><td><b>${d.name}</b></td><td><span class="sev ${d.sev}">${d.sev}</span></td><td><span class="chip imp ${IMPK[k]||'Low'}">${IMPK[k]||'Low'}</span></td><td style="max-width:380px">${d.resp}</td><td><div class="chips">${RAW[k](k==='INV_FLT'?'INV-07':'52-F2').map(r=>`<span class="chip">${esc(r)}</span>`).join('')}${(XMAP[k]||[]).map(x=>`<span class="chip info" title="Added by ${esc(x.by)}${x.sid?' for '+esc(S(x.sid).name):''}">${esc(x.tag)}</span>`).join('')}</div></td></tr>`).join('')}
   </tbody></table></div>`};
 function alarmRow(a){const s=S(a.sid),act=a.state==='Active',q=act&&quiet(a),un=act&&!a.acked&&!q,sup=act?suppressed(a):'',ch=chatter(a);
   return`<article class="arow ${a.sev} ${un?'un':''} ${a.state==='Cleared'||q?'clr':''}">
    <div class="ar-sev"><span class="sev ${a.sev}">${a.sev}</span></div>
-   <div class="ar-main"><div class="ar-t">${esc(aname(a))} <span class="mut">· ${esc(a.eq)}</span>${a.k==='RULE'?' <span class="chip info">ROCC rule</span>':''}${a.train?' <span class="chip warn">Training</span>':''}${a.sent?` <span class="chip dim">${esc(a.sent)}</span>`:''}${ch>=3?` <span class="chip bad" title="Raised ${ch} times in the last hour. Fix the cause or the rule.">Chattering · ${ch}× in 1 h</span>`:''}</div>
+   <div class="ar-main"><div class="ar-t">${esc(aname(a))} <span class="mut">· ${esc(a.eq)}</span>${act?` <span class="chip imp ${impact(a)}" title="${esc(IMPACT.find(x=>x[0]===impact(a))[2])}">${impact(a)} impact</span>`:''}${a.k==='RULE'?' <span class="chip info">ROCC rule</span>':''}${a.train?' <span class="chip warn">Training</span>':''}${a.sent?` <span class="chip dim">${esc(a.sent)}</span>`:''}${ch>=3?` <span class="chip bad" title="Raised ${ch} times in the last hour. Fix the cause or the rule.">Chattering · ${ch}× in 1 h</span>`:''}</div>
     ${act&&shelved(a)?`<div class="ar-note"><span class="chip dim">Shelved until ${hm(a.shelf.until)}</span> ${esc(a.shelf.reason)} <span class="mut">· ${esc(a.shelf.by)}</span></div>`:''}
     ${sup?`<div class="ar-note"><span class="chip dim">Suppressed</span> ${esc(sup)}</div>`:''}
     <div class="ar-site"><a href="#site-${s.id}">${esc(s.name)}</a> <span class="mut">· ${esc(s.cust)} · ${esc(s.loc)}</span></div>
@@ -169,7 +171,8 @@ V.site=()=>{
      <div class="kpi"><div class="l">${s.bess?'PCS':'Inverters'} available</div><div class="v">${run} <small>/ ${s.units.length}</small></div></div></div>
      <div class="two"><div class="panel"><h2>${s.bess?'PCS / battery blocks':'Inverters'}</h2>
      <div class="legend"><span><i style="background:var(--greenbg);border-color:var(--greenbd)"></i>Running ${cnt('run')}</span><span><i style="background:var(--bluebg);border-color:var(--bluebd)"></i>Curtailed ${cnt('curt')}</span><span><i style="background:var(--redbg);border-color:var(--red)"></i>Fault ${cnt('fault')}</span><span><i style="background:var(--lbl)"></i>Offline ${cnt('off')}</span></div>
-     <div class="units">${s.units.map(u=>`<div class="u ${u.st}" title="Feeder ${u.f+1}"><b>${u.id}</b><span>${u.st==='fault'?'Fault':u.st==='off'?'Off · F'+(u.f+1):(per*(u.st==='curt'?.5:1)).toFixed(1)+' MW'}</span></div>`).join('')}</div></div>
+     <div class="units">${s.units.map(u=>`<button class="u ${u.st}${ST.inv===u.id?' sel':''}" data-act="invsel" data-v="${u.id}" aria-pressed="${ST.inv===u.id}" title="Feeder ${u.f+1} · click for its ${s.bess?'power':'power and irradiance'} chart"><b>${u.id}</b><span>${u.st==='fault'?'Fault':u.st==='off'?'Off · F'+(u.f+1):(per*(u.st==='curt'?.5:1)).toFixed(1)+' MW'}</span></button>`).join('')}</div>
+     ${(()=>{const u=s.units.find(x=>x.id===ST.inv);return u?`<div class="invch"><div class="hd"><h3 style="margin:0;font-size:16px">${esc(u.id)} · ${s.bess?'power':'power and irradiance'} · ${TRL[ST.trH].toLowerCase()}</h3>${trSeg()}</div><div class="fig" id="invtrend" data-u="${esc(u.id)}"></div><p class="note">${s.bess?'Power of this unit. Charging is below zero.':'Power should follow irradiance. A gap while the sun is up points to a fault, clipping or soiling.'}</p></div>`:'<p class="note">Click an inverter to see its power against irradiance.</p>'})()}</div>
      <div class="stack3"><div class="panel"><h2>Active alarms here</h2>${sa.length?sa.map(a=>`<div class="ai"><span class="s sev ${a.sev}">${a.sev}</span><b>${esc(aname(a))} · ${esc(a.eq)}</b><span class="d">${a.acked?'Acked by '+esc(a.ackBy):'<span class="red">Unacknowledged</span>'} · ${since(a.t)}</span></div>`).join(''):'<p class="mut" style="margin:0">No active alarms.</p>'}</div>
      <div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><h2 style="margin:0">Work orders</h2><button class="btn sm" data-act="wo" data-v="s${s.id}">Create work order</button></div>${wos.map(w=>`<div class="req" style="margin-bottom:6px"><div class="rh"><b>${w.no} · ${esc(w.eq)}</b><span class="pill Open">Open</span></div><span class="mut" style="font-size:13px">${esc(w.pri)} · ${esc(w.desc)}</span></div>`).join('')||'<p class="mut" style="margin:0">No open work orders.</p>'}</div>
      <div class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px"><h2 style="margin:0">Outages</h2><button class="btn sm" data-act="oform" data-v="${s.id}">Request outage</button></div>${outages.filter(o=>o.sid===s.id&&!['Rejected','Complete'].includes(o.status)).map(o=>`<p style="margin:0 0 6px"><span class="pill ${o.status}">${o.status}</span> ${esc(o.eq)} · until ${dt(o.end)}</p>`).join('')||'<p class="mut" style="margin:0">None.</p>'}</div></div></div>`}
@@ -194,7 +197,7 @@ V.site=()=>{
     ${s.udsp!=null?`<dt>UDSP (ERCOT)</dt><dd>${s.udsp.toFixed(1)} MW</dd><dt>Basepoint deviation</dt><dd class="${dv>5?'red':''}">${dv.toFixed(1)}%</dd>`:`<dt>UDSP</dt><dd class="mut">Not an ERCOT site</dd>`}
     <dt>Curtailment flag</dt><dd>${s.curt?`<span class="chip warn">Active</span> since ${hm(s.curtSince)}`:'Inactive'}</dd></dl></div></div>
     <p class="note">Read-only. Control actions are taken in the site HMI (${esc(s.hmi)}, ${s.ip}).</p>`}
-  if(tab==='trends')body=`<div class="panel"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px"><h2 style="margin:0">Last 24 hours · active power and POI voltage against schedule</h2><button class="btn sm" data-act="trend-csv" data-v="${s.id}">Export CSV</button></div><div class="fig" id="trend" style="min-height:380px"></div><p class="note">Red dots mark POI voltage outside the schedule band.</p></div>`;
+  if(tab==='trends')body=`<div class="panel"><div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;align-items:center;margin-bottom:10px"><h2 style="margin:0">${TRL[ST.trH]} · active power and POI voltage against schedule</h2><div class="ctrls">${trSeg()}<button class="btn sm" data-act="trend-csv" data-v="${s.id}">Export CSV</button></div></div><div class="fig" id="trend" style="min-height:380px"></div><p class="note">Red dots mark POI voltage outside the schedule band.</p></div>`;
   if(tab==='guide'){const conn=s.hmi.startsWith('RDP')?'VPN (GlobalProtect) then RDP':'Browser, direct URL';
     const r=s.rdp,mine=r&&r.users.some(x=>x.u===USER());
     body=`<div class="two"><div class="panel"><h2>First response · ${esc(s.name)}</h2>
@@ -236,19 +239,23 @@ function drawOneLine(el,s){const W=el.clientWidth,H=el.clientHeight,cx=W/2,nf=s.
     g+=`<line x1="${x}" y1="200" x2="${x}" y2="${b.closed?330:240}" stroke="${c}" stroke-width="2.5"/>${b.closed?'':`<line x1="${x}" y1="262" x2="${x}" y2="330" stroke="var(--mute)" stroke-width="2.5" stroke-dasharray="4 4"/>`}${brk(x,251,b)}`;
     g+=`<rect x="${x-16}" y="330" width="32" height="20" fill="${b.closed?'var(--steel)':'none'}" stroke="${c}" stroke-width="1.5"/><text x="${x}" y="370" text-anchor="middle">${narrow?'F'+(k+1):b.id}</text><text x="${x}" y="388" text-anchor="middle" style="fill:${b.trip?'var(--red)':'var(--mute)'}">${b.trip?'TRIP':b.closed?per.toFixed(0)+' MW':'Open'}</text>`});
   el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="One-line diagram">${g}</svg>`}
-function trendData(s){
-  if(!s.tr){const N=96,T1=now(),T0=T1-DAY;let sd=s.id*977;const rr=()=>(sd=sd*16807%2147483647)/2147483647;s.tr=[];
+/* MBS-112: every trend has a time range. Points: 1h and 6h every 5 min, 24h every 15 min, 7 days every hour */
+const TRH={1:'1h',6:'6h',24:'24h',168:'7d'},TRL={1:'Last hour',6:'Last 6 hours',24:'Last 24 hours',168:'Last 7 days'};
+const trSeg=()=>`<div class="seg" role="group" aria-label="Time range">${Object.entries(TRH).map(([h,t])=>`<button data-act="trh" data-v="${h}" class="${ST.trH==h?'on':''}" aria-pressed="${ST.trH==h}">${t}</button>`).join('')}</div>`;
+function trendData(s,h=24){s.trc=s.trc||{};
+  if(!s.trc[h]){const N=h<=6?h*12:h===24?96:h,T1=now(),T0=T1-h*HR;let sd=s.id*977+h;const rr=()=>(sd=sd*16807%2147483647)/2147483647;const out=s.trc[h]=[];
     for(let k=0;k<=N;k++){const tt=T0+(T1-T0)*k/N,hh=new Date(tt).getHours()+new Date(tt).getMinutes()/60;let mw;
       if(s.bess)mw=hh>=10&&hh<15?-s.cap*.45:hh>=17&&hh<21?s.cap*.8:s.cap*.05;else mw=s.cap*.86*Math.max(0,Math.sin(Math.PI*(hh-6.5)/11))*(.9+rr()*.1);
-      let kv=s.target+(rr()-.5)*s.dev*.6;if(s.oobSince&&tt>=s.oobSince)kv=s.hi+1.1+rr()*.4;s.tr.push([tt,mw,kv])}
-    const last=s.tr[N];if(!s.bess&&last[1]>1){const f=s.mwT/last[1];s.tr.forEach(p=>{if(T1-p[0]<5*HR)p[1]*=f})}}
-  return s.tr}
+      let kv=s.target+(rr()-.5)*s.dev*.6;if(s.oobSince&&tt>=s.oobSince)kv=s.hi+1.1+rr()*.4;out.push([tt,mw,kv])}
+    const last=out[N];if(!s.bess&&last[1]>1){const f=s.mwT/last[1];out.forEach(p=>{if(T1-p[0]<5*HR)p[1]*=f})}}
+  return s.trc[h]}
 function drawTrend(el,s){const W=el.clientWidth,H=el.clientHeight,l=50,r=16,t=14,b=26,gap=30,ph=H-t-b-gap,h1=ph*.58,h2=ph-h1;
-  const tr=trendData(s),T0=tr[0][0],T1=tr[tr.length-1][0],X=tt=>l+(tt-T0)/(T1-T0)*(W-l-r);
+  const tr=trendData(s,ST.trH),T0=tr[0][0],T1=tr[tr.length-1][0],X=tt=>l+(tt-T0)/(T1-T0)*(W-l-r);
   const mn=Math.min(0,...tr.map(p=>p[1])),mx=s.cap,Y1=v=>t+h1-(v-mn)/(mx-mn)*h1;
   const kl=s.lo-s.dev,kh=s.hi+s.dev,y2t=t+h1+gap,Y2=v=>y2t+h2-(Math.max(kl,Math.min(kh,v))-kl)/(kh-kl)*h2;
   let g='';const step=W<520?6:3;
-  for(let k=0;k<=24;k+=step){const tt=T0+k*HR,x=X(tt);g+=`<line x1="${x}" y1="${t}" x2="${x}" y2="${H-b}" stroke="var(--line)"/><text x="${x}" y="${H-6}" text-anchor="middle">${hm(tt)}</text>`}
+  const sp=T1-T0,tk=sp<=HR?10*MIN:sp<=6*HR?HR:sp<=DAY?(W<520?6:3)*HR:DAY;
+  for(let tt=T0;tt<=T1+1;tt+=tk){const x=X(tt);g+=`<line x1="${x}" y1="${t}" x2="${x}" y2="${H-b}" stroke="var(--line)"/><text x="${x}" y="${H-6}" text-anchor="middle">${sp>DAY?dshort(tt).replace(/,.*/,''):hm(tt)}</text>`}
   [mn,0,mx/2,mx].filter((v,i,a)=>a.indexOf(v)===i).forEach(v=>{g+=`<text x="${l-6}" y="${Y1(v)+4}" text-anchor="end">${Math.round(v)}</text>`});
   g+=`<line x1="${l}" y1="${Y1(0)}" x2="${W-r}" y2="${Y1(0)}" stroke="var(--mute)"/>`;
   const p1=tr.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y1(p[1]).toFixed(1)}`).join('');
@@ -257,4 +264,33 @@ function drawTrend(el,s){const W=el.clientWidth,H=el.clientHeight,l=50,r=16,t=14
   g+=`<path d="${tr.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y2(p[2]).toFixed(1)}`).join('')}" fill="none" stroke="var(--ink)" stroke-width="1.6"/>`;
   tr.filter(p=>p[2]>s.hi||p[2]<s.lo).forEach(p=>{g+=`<circle cx="${X(p[0])}" cy="${Y2(p[2])}" r="3.5" fill="var(--red)"/>`});
   g+=`<text x="${l+6}" y="${y2t+14}">POI kV · schedule band shaded</text>`;
-  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="24 hour trend">${g}</svg>`}
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${TRL[ST.trH]} trend">${g}</svg>`;
+  chartHover(el,tr,X,p=>`<b>${hoverTime(p[0],sp>DAY)}</b><br>${p[1].toFixed(1)} MW<br>${p[2].toFixed(1)} kV${p[2]>s.hi||p[2]<s.lo?' <span class="red">outside band</span>':''}`)}
+
+/* MBS-111: one inverter's power and the site's irradiance on one chart (left axis MW, right axis W/m²) */
+function invData(s,u){const tr=trendData(s,ST.trH),rate=s.cap/s.units.length;let sd=s.id*31+u.id.length*7+(+u.id.replace(/\D/g,'')||1);const rr=()=>(sd=sd*16807%2147483647)/2147483647;
+  const irrAt=tt=>{const d=new Date(tt),hh=d.getHours()+d.getMinutes()/60;return Math.max(0,1050*Math.sin(Math.PI*(hh-6.5)/11))};
+  const f=s.irr&&irrAt(now())>50?s.irr/irrAt(now()):1,down=u.st==='fault'?now()-40*MIN:u.st==='off'?(s.breakers.find(b=>b.f===u.f&&!b.closed)||{}).since||now()-HR:Infinity;
+  return tr.map(p=>{const irr=s.bess?null:irrAt(p[0])*f*(.95+rr()*.05);let mw=s.bess?p[1]/s.units.length:Math.min(rate,rate*irr/1000*(.96+rr()*.04));if(p[0]>=down)mw=0;return[p[0],mw,irr]})}
+function drawInv(el,s){const u=s.units.find(x=>x.id===el.dataset.u);if(!u)return;const W=el.clientWidth,H=el.clientHeight,l=46,r=s.bess?16:52,t=12,b=26;
+  const d=invData(s,u),T0=d[0][0],T1=d[d.length-1][0],X=tt=>l+(tt-T0)/(T1-T0)*(W-l-r),rate=s.cap/s.units.length;
+  const mn=s.bess?-rate:0,mx=rate,Y=v=>t+(H-t-b)-(v-mn)/(mx-mn)*(H-t-b),YI=v=>t+(H-t-b)-v/1200*(H-t-b);
+  const sp=T1-T0,tk=sp<=HR?10*MIN:sp<=6*HR?HR:sp<=DAY?3*HR:DAY;let g='';
+  for(let tt=T0;tt<=T1+1;tt+=tk){const x=X(tt);g+=`<line x1="${x}" y1="${t}" x2="${x}" y2="${H-b}" stroke="var(--line)"/><text x="${x}" y="${H-6}" text-anchor="middle">${sp>DAY?dshort(tt).replace(/,.*/,''):hm(tt)}</text>`}
+  [mn,0,mx].filter((v,i,a)=>a.indexOf(v)===i).forEach(v=>{g+=`<text x="${l-6}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(1)}</text>`});
+  if(!s.bess)[0,600,1200].forEach(v=>{g+=`<text x="${W-r+6}" y="${YI(v)+4}">${v}</text>`});
+  if(!s.bess)g+=`<path d="${d.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${YI(p[2]).toFixed(1)}`).join('')}" fill="none" stroke="var(--orangebd)" stroke-width="2" stroke-dasharray="5 3"/>`;
+  g+=`<path d="${d.map((p,i)=>`${i?'L':'M'}${X(p[0]).toFixed(1)},${Y(p[1]).toFixed(1)}`).join('')}" fill="none" stroke="var(--blue)" stroke-width="2.2"/>`;
+  g+=`<text x="${l+6}" y="${t+12}" style="fill:var(--blue);font-weight:700">Power, MW (left)</text>${s.bess?'':`<text x="${W-r-6}" y="${t+12}" text-anchor="end" style="fill:var(--orange);font-weight:700">Irradiance, W/m² (right)</text>`}`;
+  el.innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(u.id)} power${s.bess?'':' and irradiance'}">${g}</svg>`;
+  chartHover(el,d,X,p=>`<b>${hoverTime(p[0],sp>DAY)}</b><br><span style="color:var(--blue)">Power ${p[1].toFixed(2)} MW</span>${s.bess?'':`<br><span style="color:var(--orange)">Irradiance ${Math.round(p[2])} W/m²</span>`}`)}
+
+/* hover readout for trend charts: a guide line and the values at the nearest point */
+function chartHover(el,pts,X,lab){const svg=el.querySelector('svg');if(!svg)return;const tip=document.createElement('div');tip.className='ctip';el.append(tip);
+  const ln=document.createElementNS('http://www.w3.org/2000/svg','line');ln.setAttribute('class','cline');svg.append(ln);
+  const hide=()=>{tip.style.display='none';ln.style.display='none'};hide();
+  svg.addEventListener('mousemove',e=>{const r=svg.getBoundingClientRect(),x=e.clientX-r.left;let i=0,b=1e9;pts.forEach((p,k)=>{const d=Math.abs(X(p[0])-x);if(d<b){b=d;i=k}});
+    const px=X(pts[i][0]);ln.setAttribute('x1',px);ln.setAttribute('x2',px);ln.setAttribute('y1',0);ln.setAttribute('y2',r.height);ln.style.display='';
+    tip.innerHTML=lab(pts[i]);tip.style.display='block';tip.style.left=Math.max(0,Math.min(px+12,r.width-tip.offsetWidth))+'px'});
+  svg.addEventListener('mouseleave',hide)}
+const hoverTime=(t,long)=>`${long?dshort(t)+' · ':''}${hm(t)}`;

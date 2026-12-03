@@ -50,7 +50,7 @@ let ro=null;
 function render(keepScroll=true){if(ro){ro.disconnect();ro=null}
   const y=window.scrollY;
   document.body.classList.toggle('wall',ST.view==='wall');
-  $('#main').innerHTML=V[ST.view]();if(typeof FM!=='undefined')FM.mount();nav();banners();
+  $('#main').innerHTML=V[ST.view]();if(typeof FM!=='undefined')FM.mount();const iv=$('#invtrend');if(iv)drawInv(iv,S(ST.sid));nav();banners();
   if(ST.view==='site'){const s=S(ST.sid),ol=$('#oneline'),tr=$('#trend');
     if(ol||tr){const el=ol||tr,f=()=>ol?drawOneLine(ol,s):drawTrend(tr,s);ro=new ResizeObserver(f);ro.observe(el)}}
   if(keepScroll)window.scrollTo(0,y);
@@ -76,8 +76,11 @@ $('#dlgO').onclick=()=>{const v=$('#dlgN').value.trim();if(dlgReq&&!v){$('#dlgE'
 
 /* ---------- side drawer for forms ---------- */
 const drawer=$('#drawer');let drOk=null;
+/* a file picked in the browser becomes an outage document; it stays until the page reloads */
+const fileDoc=f=>({name:f.name,ty:(f.name.includes('.')?f.name.split('.').pop():'file').toUpperCase(),mime:f.type,size:f.size>1e6?(f.size/1e6).toFixed(1)+' MB':Math.max(1,Math.round(f.size/1e3))+' KB',by:USER(),t:now(),url:URL.createObjectURL(f)});
 function openDrawer(title,body,okLabel,ok){$('#drT').textContent=title;$('#drB').innerHTML=body;$('#drOk').textContent=okLabel;drOk=ok;drawer.showModal();const f=$('#drB input:not([type=checkbox]),#drB select');f&&f.focus()}
 $('#drX').onclick=$('#drC').onclick=()=>drawer.close();
+drawer.addEventListener('close',()=>drawer.classList.remove('viewer'));
 $('#drOk').onclick=()=>{if(drOk&&drOk()!==false){drawer.close();render()}};
 
 /* ---------- quick search (Ctrl+K) ---------- */
@@ -139,6 +142,18 @@ const ACT={
  'af-clear':()=>{Object.assign(ST.af,{type:'All',iso:'All',cust:'All',sev:'All',q:''});render()},
  fmode:v=>{ST.fleetMode=v;render()},
  mapfit:()=>{FM.fitKey='';FM.draw()},
+ tagap:v=>{const[k,st]=v.split('|'),a=TAGAP[k];a.st=st;a.by=USER();a.t=now();log('Data',null,`Tag list: ${KEYPTS.find(x=>x[0]===k)[1]} ${st.toLowerCase()} by ${USER()}`);render()},
+ trh:v=>{ST.trH=+v;render()},
+ invsel:v=>{ST.inv=ST.inv===v?null:v;render()},
+ docrm:v=>{const[oid,i]=v.slice(1).split(':').map(Number),o=outages.find(x=>x.id===oid),d=o.docs[i];
+   ask(`Remove ${d.name}?`,`It comes off the ${S(o.sid).name} · ${o.eq} outage. The removal and your reason go in the event log.`,true,n=>{o.docs.splice(i,1);log('Outage',o.sid,`Document removed from ${o.eq} outage: ${d.name} (${n})`);render()},'Reason, e.g. wrong outage or newer version attached')},
+ /* MBS-131: documents open inside the tool, in a side panel, never a separate page */
+ docv:v=>{let d,where;if(v[0]==='o'){const[oid,i]=v.slice(1).split(':').map(Number),o=outages.find(x=>x.id===oid);d=o.docs[i];where=`${S(o.sid).name} · ${o.eq}`}
+   else{const x=DOCS[+v.slice(1)];d={name:x.t,ty:x.ty,t:x.up,by:'ROCC'};where=x.sid?S(x.sid).name:'Fleet-wide'}
+   const img=d.url&&/^image\//.test(d.mime),frame=d.url&&!img&&/pdf|text|html/.test(d.mime||'');
+   const body=`<div class="vmeta"><span>${esc(where)}</span><span>${esc(d.ty)}${d.size?' · '+esc(d.size):''}</span><span>Added by ${esc(d.by)} · ${dshort(d.t)}</span>${d.url?`<a href="${d.url}" download="${esc(d.name)}">Download</a>`:''}</div>
+    <div class="vwrap">${img?`<img src="${d.url}" alt="${esc(d.name)}">`:frame?`<iframe src="${d.url}" title="${esc(d.name)}"></iframe>`:d.url?`<div class="vsample"><h3>${esc(d.name)}</h3><p class="mut">This file type can't be shown in the browser. Use Download.</p></div>`:`<div class="vsample"><h3>${esc(d.name)}</h3><p class="mut">Sample document for the demo. A real file attached to an outage opens right here.</p><div class="ln"></div><div class="ln" style="width:80%"></div><div class="ln" style="width:90%"></div><div class="ln" style="width:60%"></div></div>`}</div>`;
+   drawer.classList.add('viewer');openDrawer(d.name,body,'Close',()=>true)},
  apsite:v=>{v=+v;const ap=ST.ap;ap.sys=null;ap.sid=ap.sid===v?null:v;render()},
  apsys:v=>{ST.ap.sys=ST.ap.sys===v?null:v;render()},
  apf:v=>{ST.ap.f=ST.ap.f===v?null:v;render()},
@@ -170,7 +185,7 @@ const ACT={
    ask(`RDP sessions full at ${s.name}`,`Both sessions are in use: ${r.users.map(x=>`${x.u} (${dur(now()-x.t)})`).join(', ')}. Connecting ends ${old.u}'s session. They will see your name and reason.`,true,
      n=>{r.users.splice(r.users.indexOf(old),1);r.users.push({u:USER(),t:now()});log('Access',s.id,`Took the RDP session from ${old.u}: ${n}`);open()},'Why you need it, e.g. responding to a breaker trip')},
  rdpend:v=>{const s=S(+v);s.rdp.users=s.rdp.users.filter(x=>x.u!==USER());log('Access',s.id,'Ended RDP session');render()},
- 'trend-csv':v=>{const s=S(+v),tr=trendData(s);download(`${s.name.replace(/\W+/g,'-')}-24h.csv`,toCSV([['Time','Active power (MW)','POI voltage (kV)','Schedule low (kV)','Schedule high (kV)'],...tr.map(p=>[new Date(p[0]).toISOString(),p[1].toFixed(2),p[2].toFixed(2),s.lo,s.hi])]));toast('Trend exported.')},
+ 'trend-csv':v=>{const s=S(+v),tr=trendData(s,ST.trH);download(`${s.name.replace(/\W+/g,'-')}-${TRH[ST.trH]}.csv`,toCSV([['Time','Active power (MW)','POI voltage (kV)','Schedule low (kV)','Schedule high (kV)'],...tr.map(p=>[new Date(p[0]).toISOString(),p[1].toFixed(2),p[2].toFixed(2),s.lo,s.hi])]));toast('Trend exported.')},
  tocall:v=>{const s=S(+v);
    openDrawer(`Log TO call · ${s.name}`,`<form id="toform"><p class="mut" style="margin:0 0 12px">POI ${s.poi.toFixed(1)} kV against schedule ${s.lo}–${s.hi} kV. An approval to stay outside the band only lasts as long as the TO says. When it runs out, the site is flagged again.</p><div class="fgrid">
      <label class="f">Who you spoke to<input id="to-who" required placeholder="Name at the ${esc(s.iso)} TO desk"></label>
@@ -188,6 +203,7 @@ const ACT={
    if(!st||!en||!(en>st))return m.innerHTML='<span class="red">End must be after start.</span>',false;
    if(!desc)return m.innerHTML='<span class="red">Describe the scope of work.</span>',false;
    const o=addO({sid:+$('#of-site').value,eq:$('#of-eq').value,type:$('#of-type').value,start:st,end:en,mw:+$('#of-mw').value||0,status:'Pending',by,so:$('#of-so').value==='1',desc,chg:now()});
+   const fd=$('#of-docs');if(fd&&fd.files.length){[...fd.files].forEach(f=>o.docs.push(fileDoc(f)));log('Outage',o.sid,`${plural(fd.files.length,'document')} attached with the request: ${[...fd.files].map(f=>f.name).join(', ')}`)}
    log('Outage',o.sid,`Outage requested by ${by}: ${o.eq}, ${dt(st)} to ${dt(en)}`);ST.wk=Math.round((weekStart(st)-weekStart(now()))/(7*DAY));
    toast($('#of-notify').checked?'Request sent. The regional manager and outages@mbs.com were notified.':'Request added as Pending.')});suggestMW()},
  wk:v=>{ST.wk=v==='0'?0:ST.wk+(+v);render()},
@@ -199,14 +215,14 @@ const ACT={
    if(!$('#sf-gc').checked){$('#sf-msg').innerHTML='<span class="red">Complete the GoCanvas pre-switching checklist first.</span>';return false}
    const id=Math.max(...sorders.map(o=>o.id))+1,no='SO-'+(1197+id-3),t=SOTPL[$('#sf-tpl').value];
    sorders.unshift({id,no,sid:+$('#sf-site').value,eq,purpose:pu,status:'Pending approval',by:$('#sf-by').value,gc:true,appr:'',oid:+$('#sf-out').value||null,steps:t.steps.map(([a,b])=>stp(a,b))});
-   ST.soSel=id;log('Switching',+$('#sf-site').value,`${no} written from the ${t.l} template and sent for approval`);toast(`${no} sent to the regional manager.`)}),
+   ST.soSel=id;soHist(sorders[0],`Written from the ${t.l} template and sent for approval`);toast(`${no} sent to the regional manager.`)}),
  sosel:v=>{ST.soSel=+v;render()},
- sostart:v=>{const o=sorders.find(x=>x.id===+v);o.status='In progress';log('Switching',o.sid,`${o.no} switching started`);render()},
- sostep:v=>{const o=sorders.find(x=>x.id===+v),k=o.steps.findIndex(x=>!x.done),st=o.steps[k];st.done=true;st.by=USER();st.t=now();log('Switching',o.sid,`${o.no} step ${k+1} done: ${st.txt} (${st.dev})`);
+ sostart:v=>{const o=sorders.find(x=>x.id===+v);o.status='In progress';soHist(o,'Switching started');render()},
+ sostep:v=>{const o=sorders.find(x=>x.id===+v),k=o.steps.findIndex(x=>!x.done),st=o.steps[k];st.done=true;st.by=USER();st.t=now();soLog(o);
    /* opening or closing a breaker in the order changes it in the plant (simulated), with the order as the reason */
    const s=S(o.sid),b=s.breakers.find(x=>x.id===st.dev);
-   if(b&&/^(open|close)/i.test(st.txt)){b.closed=/^close/i.test(st.txt);b.since=now();s.units.forEach(u=>{if(b.f!=null&&u.f===b.f&&u.st!=='fault')u.st=b.closed?'run':'off'})}if(o.steps.every(x=>x.done)){o.status='Complete';log('Switching',o.sid,`${o.no} complete`)}syncBreakers();render()},
- soapp:v=>{const o=sorders.find(x=>x.id===+v);if(o.by===USER())return toast('You wrote this order. A different regional manager has to approve it.');o.status='Approved';o.appr=USER();log('Switching',o.sid,`${o.no} approved`);render();toast(`${o.no} approved.`)},
+   if(b&&/^(open|close)/i.test(st.txt)){b.closed=/^close/i.test(st.txt);b.since=now();s.units.forEach(u=>{if(b.f!=null&&u.f===b.f&&u.st!=='fault')u.st=b.closed?'run':'off'})}if(o.steps.every(x=>x.done)){o.status='Complete';soLog(o)}syncBreakers();render()},
+ soapp:v=>{const o=sorders.find(x=>x.id===+v);if(o.by===USER())return toast('You wrote this order. A different regional manager has to approve it.');o.status='Approved';o.appr=USER();soHist(o,'Approved');render();toast(`${o.no} approved.`)},
  tdone:v=>{const i=items.find(x=>x.id===+v);ask('Resolve item',i.txt,true,n=>{i.done=true;log('Turnover',i.sid,`Resolved: ${i.txt} · ${n}`)},'How it was resolved')},
  signoff:()=>{const miss=items.filter(i=>!i.done&&i.pri==='High'&&!i.rev);if(miss.length){$('#so-msg').innerHTML=`<span class="red">${plural(miss.length,'High item')} not reviewed yet. Tick ${miss.length>1?'them':'it'} first.</span>`;return}log('Turnover',null,`Handoff accepted by ${USER()}. ${items.filter(i=>!i.done).length} open items carried over.`);
    /* the next incoming operator has to review everything again */
@@ -286,6 +302,9 @@ document.addEventListener('change',e=>{const t=e.target,k=t.dataset.chg;
   if(k==='of-site'){$('#of-eq').innerHTML=eqList(S(+t.value)).map(x=>`<option>${x}</option>`).join('');suggestMW();return}
   if(k==='of-eq'){suggestMW();return}
   if(k==='tag-bad')return setF(ST,'tagBad',t.checked);
+  /* MBS-117: files attached to one outage stay with that outage only */
+  if(k==='odoc'){const o=outages.find(x=>x.id===+t.dataset.v);[...t.files].forEach(f=>o.docs.push(fileDoc(f)));toast(`${plural(t.files.length,'document')} attached to ${S(o.sid).name} · ${o.eq}`);
+    log('Outage',o.sid,`${plural(t.files.length,'document')} attached to ${o.eq} outage: ${[...t.files].map(f=>f.name).join(', ')}`);render();return}
   if(k==='ex-sc')return setF(ST.ex,'sc',t.value);
   if(k==='ex-sig'){const v=t.dataset.v;ST.ex.sig=t.checked?EXSIG.map(x=>x[0]).filter(x=>x===v||ST.ex.sig.includes(x)):ST.ex.sig.filter(x=>x!==v);render();return}
   if(k==='wo-site'){$('#wo-sfid').value=S(+t.value).sfid;return}});

@@ -29,6 +29,7 @@ V.outages=()=>{
 function oreq(o){const mgr=ST.role==='manager';
   return`<div class="req"><div class="rh"><b>${esc(S(o.sid).name)} · ${esc(o.eq)}</b><span class="pill ${o.status}">${o.status}</span></div>
    <div class="mut" style="font-size:13px">${esc(o.type)} · ${dt(o.start)} to ${dt(o.end)} · ${o.mw} MW · ${o.so?'Switching order required':'No switching'} · by ${esc(o.by)}</div><div>${esc(o.desc)}</div>
+   <div class="odocs"><span class="mut" style="font-size:13px">Documents (${o.docs.length})</span>${o.docs.map((d,i)=>`<span class="odocw"><button class="odoc" data-act="docv" data-v="o${o.id}:${i}" title="Open · added by ${esc(d.by)} ${dshort(d.t)}"><i>${esc(d.ty)}</i>${esc(d.name)}</button><button class="odx" data-act="docrm" data-v="o${o.id}:${i}" aria-label="Remove ${esc(d.name)}" title="Remove">×</button></span>`).join('')||'<span class="mut" style="font-size:13px">none yet</span>'}<label class="btn sm attach">Attach<input type="file" multiple data-chg="odoc" data-v="${o.id}"></label></div>
    ${o.status==='Pending'?(mgr?`<div class="acts"><button class="btn pri sm" data-act="oapp" data-v="${o.id}">Approve</button><button class="btn sm" data-act="orej" data-v="${o.id}">Reject</button></div>`:'<div class="mut" style="font-size:13px">Waiting on the regional manager.</div>'):''}</div>`}
 function digest(ws,we){const L=outages.filter(o=>!['Rejected'].includes(o.status)&&o.end>ws&&o.start<we).sort((a,b)=>a.start-b.start);
   return`To: outages@mbs.com\nSubject: MBS outages, week of ${dshort(ws)}\n\nHi all, here are the outages for the week:\n\n`+(L.map(o=>`• ${S(o.sid).name} · ${o.eq}\n  ${dt(o.start)} → ${dt(o.end)} · ${o.mw} MW · ${o.type}, ${o.status}`).join('\n')||'• None scheduled')+`\n\nPending items need regional manager approval before work starts.`}
@@ -45,6 +46,7 @@ function outageForm(sid){
    <label class="f">MW impacted <small>(suggested from equipment)</small><input id="of-mw" type="number" min="0" step="0.1" value="${s0.cap}" required></label>
    <label class="f">Switching order<select id="of-so"><option value="1">Required</option><option value="0">Not required</option></select></label>
    <label class="f w">Scope of work<textarea id="of-desc" required placeholder="What work, which crews, isolation points"></textarea></label>
+   <label class="f w">Documents (optional)<input id="of-docs" type="file" multiple><span class="mut" style="font-weight:400">Switching order, clearance form, vendor scope. They stay with this outage only.</span></label>
    <label class="chk w"><input type="checkbox" id="of-notify" checked>Notify the ROCC and outages@mbs.com</label></div>
    <div class="msg" id="of-msg" role="alert"></div></form>`}
 function suggestMW(){const s=S(+$('#of-site').value),eq=$('#of-eq').value;let mw=s.cap;
@@ -65,14 +67,14 @@ V.switching=()=>{const o=sorders.find(x=>x.id===ST.soSel)||sorders[0],s=S(o.sid)
    <p style="margin:6px 0 12px">${esc(o.purpose)}</p>
    <div class="steps" aria-label="Switching order flow">${[['GoCanvas checklist',o.gc],['Written by qualified person',QUAL.includes(o.by)],['Linked to outage',!!o.oid],['Regional manager approved',!!o.appr],['Switching done',o.status==='Complete'],['Saved to SharePoint and Salesforce',o.status==='Complete']].map(([t,ok])=>`<span class="${ok?'done':''}">${ok?'✓ ':''}${t}</span>`).join('')}</div>
    ${QUAL.includes(o.by)?'':'<p class="note red" style="margin:0 0 12px">Written by someone not on the qualified switching list. Do not approve.</p>'}
-   <dl class="dl" style="margin-bottom:14px"><dt>Equipment</dt><dd>${esc(o.eq)}</dd><dt>Written by</dt><dd>${esc(o.by)}</dd><dt>Approved by</dt><dd>${o.appr?esc(o.appr):'<span class="red">Waiting for regional manager</span>'}</dd><dt>Linked outage</dt><dd>${o.oid?`<a href="#outages">${esc(outages.find(x=>x.id===o.oid)?.eq||'Outage')}</a>`:'None'}</dd><dt>Progress</dt><dd>${done} of ${o.steps.length} steps</dd></dl>
+   <dl class="dl" style="margin-bottom:14px"><dt>Equipment</dt><dd>${esc(o.eq)}</dd><dt>Written by</dt><dd>${esc(o.by)}</dd><dt>Approved by</dt><dd>${o.appr?esc(o.appr):'<span class="red">Waiting for regional manager</span>'}</dd><dt>Linked outage</dt><dd>${o.oid?`<a href="#outages">${esc(outages.find(x=>x.id===o.oid)?.eq||'Outage')}</a>`:'None'}</dd><dt>Progress</dt><dd>${done} of ${o.steps.length} steps</dd>${(o.hist||[]).length?`<dt>History</dt><dd>${o.hist.map(h=>`${hm(h.t)} · ${esc(h.what)} · ${esc(h.user)}`).join('<br>')}</dd>`:''}<dt>Event log</dt><dd>${o.logged?'<span class="chip ok">One entry written</span>':'One entry, written when the last step is done'}</dd></dl>
    <div class="pbar" style="margin-bottom:14px"><i style="width:${done/o.steps.length*100}%;background:var(--green)"></i></div>
    ${o.status==='Pending approval'?(ST.role==='manager'?`<div class="ctrls" style="margin-bottom:14px"><button class="btn pri" data-act="soapp" data-v="${o.id}">Approve switching order</button></div>`:'<p class="note" style="margin:0 0 14px">Waiting on the regional manager to approve.</p>'):''}
    ${o.status==='Approved'?`<div class="ctrls" style="margin-bottom:14px"><button class="btn pri" data-act="sostart" data-v="${o.id}">Start switching</button></div>`:''}
    <div class="scroll"><table class="tbl"><thead><tr><th>#</th><th>Step</th><th>Device</th><th>Done by</th><th>Time</th><th></th></tr></thead><tbody>
    ${o.steps.map((x,k)=>`<tr class="${x.done?'dim':k===nxt&&o.status==='In progress'?'snext':''}"><td class="num">${k+1}</td><td>${esc(x.txt)}</td><td class="num">${esc(x.dev)}</td><td>${x.done?esc(x.by):'–'}</td><td class="num">${x.t?hm(x.t):'–'}</td>
    <td>${x.done?'<span class="chip ok">Done</span>':k===nxt&&o.status==='In progress'?`<button class="btn pri sm" data-act="sostep" data-v="${o.id}">Mark done</button>`:''}</td></tr>`).join('')}</tbody></table></div>
-   <p class="note">Steps must be done in order, and each one is signed and time-stamped in the event log.</p></div></div>`};
+   <p class="note">Steps must be done in order. Each step is signed and time-stamped on this order, and the whole order goes into the event log as one entry when it is complete.</p></div></div>`};
 function soForm(){return`<form id="soform"><div class="fgrid">
   <label class="f">Site<select id="sf-site">${sites.map(s=>`<option value="${s.id}">${esc(s.name)}</option>`).join('')}</select></label>
   <label class="f">Written by (qualified)<select id="sf-by">${QUAL.map(q=>`<option ${q===ST.user?'selected':''}>${esc(q)}</option>`).join('')}</select></label>

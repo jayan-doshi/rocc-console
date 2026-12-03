@@ -5,7 +5,7 @@
 const ST={
   user:'',role:'operator',           // set at shift start
   view:'fleet',sid:DEF,siteTab:'overview',
-  fleetMode:'panel',ap:{sid:null,sys:null,f:null},wOpen:new Set(),tagBad:false,
+  fleetMode:'panel',trH:24,ap:{sid:null,sys:null,f:null},wOpen:new Set(),tagBad:false,
   ex:{sc:'All',per:'24h',sig:['mw','kv']},
   ff:{type:'All',iso:'All',cust:'All'},
   af:{view:'active',sev:'All',tags:false,q:'',type:'All',iso:'All',cust:'All'},
@@ -18,6 +18,13 @@ const ST={
 const USER=()=>ST.user||'Operator';
 const ROLE_L={operator:'Operator',manager:'Regional manager',pm:'Plant manager'};
 const log=(cat,sid,msg)=>logs.push({t:now(),user:USER(),cat,sid,msg,train:!!ST.training});
+/* MBS-120: a switching order writes exactly ONE event-log entry, once, when its last step is done, however many breakers it covers.
+   Progress step by step lives on the order itself (who and when per step), so the event log never has to be edited. */
+const soHist=(o,what)=>(o.hist=o.hist||[]).push({t:now(),user:USER(),what});
+function soLog(o){if(o.logged||o.steps.some(x=>!x.done))return;o.logged=true;
+  const ts=o.steps.map(x=>x.t).filter(Boolean),who=[...new Set(o.steps.map(x=>x.by).filter(Boolean))];
+  const ops=o.steps.filter(x=>/^(open|close)\b/i.test(x.txt)&&/^52-/.test(x.dev||'')).map(x=>`${x.dev} ${/^open/i.test(x.txt)?'opened':'closed'}${x.t?' '+hm(x.t):''}`);
+  log('Switching',o.sid,`${o.no} complete · written by ${o.by}${o.appr?', approved by '+o.appr:''} · ${o.steps.length} steps${ts.length?(hm(Math.min(...ts))===hm(Math.max(...ts))?` at ${hm(Math.min(...ts))}`:`, ${hm(Math.min(...ts))}–${hm(Math.max(...ts))}`):''}${who.length?' by '+who.join(', '):''} · ${ops.length?'breakers: '+ops.join(', '):'no breaker operations'}`)}
 
 /* ---------- live simulation ---------- */
 const oob=s=>s.poi<s.lo||s.poi>s.hi;
@@ -147,6 +154,7 @@ const IMPACT=[
  ['High','High impact','Grid reliability, NERC compliance or dispatch at risk: unplanned breaker open, AVR, NERC limit, POI voltage, lost comms, basepoint deviation, a High or Critical ROCC rule, or 20 MW or more at risk.'],
  ['Medium','Medium impact','Production or equipment at risk: inverter faults, curtailment, transformer temperature, hail, or 1 to 20 MW at risk.'],
  ['Low','Low impact','Nothing lost yet: relay operations, tracker stow, UPS on battery and other information.']];
+const IMPS={High:'grid, NERC or dispatch at risk',Medium:'production or equipment at risk',Low:'nothing lost yet'};
 const IMPK={BKR_OPEN:'High',AVR_LOCAL:'High',AVR_OFF:'High',AVR_MANUAL:'High',NERC_LATE:'High',POI_OOB:'High',COMMS:'High',BP_DEV:'High',CURT:'Medium',INV_FLT:'Medium',XFMR_TEMP:'Medium',WX_HAIL:'Medium'};
 const impact=a=>{const l=a.loss||0,r=a.k==='RULE';
   return l>=20||IMPK[a.k]==='High'||(r&&(a.sev==='Critical'||a.sev==='High'))?'High':l>=1||IMPK[a.k]==='Medium'||(r&&a.sev==='Medium')?'Medium':'Low'};
@@ -154,5 +162,7 @@ const impact=a=>{const l=a.loss||0,r=a.k==='RULE';
 /* MBS-99 escalation order shown on every alarm: the site's plant manager (site contact from the cheatsheet), then Rob B.
    Display only: nothing is emailed, texted or sent to anyone. Rob B is a placeholder until the team confirms the second contact. */
 const ESC2='Rob B';
-const escPath=s=>[s.contact?{n:s.contact,r:'plant manager'}:{n:'No plant manager on file',r:'go to step 2',none:true},{n:ESC2,r:'second contact'}];
+/* PMR: plant manager per site once confirmed; until then the cheatsheet's site contact is shown and labelled as such */
+const PMR={};
+const escPath=s=>[PMR[s.name]?{n:PMR[s.name],r:'plant manager'}:s.contact?{n:s.contact,r:'site contact'}:{n:'No site contact on file',r:'go to step 2',none:true},{n:ESC2,r:'second contact'}];
 const escHtml=s=>`<span class="esc"><span class="escl">Escalate</span>${escPath(s).map((p,i)=>`<span class="escp${p.none?' none':''}">${i?'<span class="escarr" aria-hidden="true">→</span>':''}<b>${i+1}</b>${esc(p.n)} <span class="mut">· ${p.r}</span></span>`).join('')}</span>`;

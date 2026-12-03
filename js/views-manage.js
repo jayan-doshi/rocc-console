@@ -85,11 +85,20 @@ function tagCell(s,k){const t=s.tags[k],[c,l]=TAGL[t.st];if(t.st==='na')return'<
   if(t.st==='ok')return`<span class="chip ok" title="${tip}">OK</span>`;
   const extra=t.rep?' · reported':t.chg&&now()-t.chg<7*DAY?` · changed ${ago(now()-t.chg)}`:'';
   return`<button class="chip ${c}" style="border:0;cursor:pointer" data-act="tagcell" data-v="${s.id}|${k}" title="${tip}">${l}${extra}</button>`}
+const APC={'Approved':'ok','Waiting for approval':'warn','Rejected':'bad','Draft':'dim'};
+const TAGWHY={avrEn:'AVR enabled or disabled',avrAuto:'AVR automatic or manual',lr:'Plant control local or remote',poi:'Voltage at the point of interconnection',bkr:'Open/closed status of every breaker',mw:'Real power at the POI meter',curt:'Curtailment flag and setpoint',udsp:'ERCOT dispatch (UDSP) signal'};
+function tagApproval(){const n=KEYPTS.filter(([k])=>TAGAP[k].st==='Approved').length;
+  return`<div class="panel" style="margin-bottom:16px"><div class="sechd" style="margin:0 0 8px"><h2 style="margin:0">Requested tag list · approval</h2><span class="chip ${n===KEYPTS.length?'ok':'warn'}">${n} of ${KEYPTS.length} approved</span></div>
+   <table class="tbl"><thead><tr><th>Tag</th><th>What it is</th><th>Status</th><th>By</th><th></th></tr></thead><tbody>${KEYPTS.map(([k,l])=>{const a=TAGAP[k];
+    return`<tr><td><b>${l}</b></td><td class="mut">${TAGWHY[k]}</td><td><span class="chip ${APC[a.st]}">${a.st}</span></td><td class="mut">${a.by?`${esc(a.by)} · ${dshort(a.t)}`:a.t?`sent ${dshort(a.t)}`:'not sent yet'}</td>
+     <td style="text-align:right;white-space:nowrap">${a.st==='Draft'||a.st==='Rejected'?`<button class="btn sm" data-act="tagap" data-v="${k}|Waiting for approval">Send for approval</button>`:''}${a.st==='Waiting for approval'?`<button class="btn sm pri" data-act="tagap" data-v="${k}|Approved">Approve</button> <button class="btn sm" data-act="tagap" data-v="${k}|Rejected">Reject</button>`:''}</td></tr>`}).join('')}</tbody></table>
+   <p class="note">Rob B approves the list. Each approval records who clicked it and when; in the demo anyone can click it.</p></div>`}
 V.tags=()=>{const all=sites.flatMap(s=>KEYPTS.map(([k])=>s.tags[k])),c=k=>all.filter(t=>t.st===k).length;
   const L=sites.filter(s=>!ST.tagBad||KEYPTS.some(([k])=>!['ok','na'].includes(s.tags[k].st)));
   return`${pageHead('Data & tags',[bad(c('missing'),`${c('missing')} missing`),bad(c('wrong'),`${c('wrong')} mapped wrong`),bad(c('unverified'),`${c('unverified')} to check`,'org'),`${c('ok')} checked`],'',
    `<label class="chk"><input type="checkbox" data-chg="tag-bad" ${ST.tagBad?'checked':''}>Only sites with problems</label>`,{sub:'The key points every site has to send, checked against its one-line diagram. Where a tag is missing or wrong the console can’t vouch for that value, so it says “No tag” and points you to the HMI.'})}
-  <div class="panel scroll" style="padding:4px 8px"><table class="tbl"><thead><tr><th>Site</th><th>Data path</th>${KEYPTS.map(([,l])=>`<th>${l}</th>`).join('')}</tr></thead><tbody>
+  ${tagApproval()}
+  <div class="panel scroll" style="padding:4px 8px"><table class="tbl"><thead><tr><th>Site</th><th>Data path</th>${KEYPTS.map(([k,l])=>`<th><span class="apdot ${APC[TAGAP[k].st]}" title="${TAGAP[k].st}"></span>${l}</th>`).join('')}</tr></thead><tbody>
   ${L.map(s=>`<tr><td><a href="#site-${s.id}">${esc(s.name)}</a></td><td class="mut">${s.src}</td>${KEYPTS.map(([k])=>`<td>${tagCell(s,k)}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="10" class="mut">No problems.</td></tr>'}</tbody></table></div>
   <div class="legend" style="margin-top:10px"><span><i style="background:var(--greenbg)"></i>OK: mapped and checked</span><span><i style="background:var(--orangebg)"></i>Check: not checked yet, or the site changed it</span><span><i style="background:var(--redbg)"></i>Missing or wrong: report to the provider</span></div>
   <p class="note">Click “Check” after comparing the value with the one-line and the HMI. Click “Missing” or “Wrong” to send it to the provider (Bazefield or the site’s SCADA provider). A tag the site remaps drops back to “Check”, so a change like the curtailment remap cannot go unnoticed.</p>`};
@@ -104,7 +113,7 @@ V.docs=()=>{const df=ST.df;let L=DOCS.filter(d=>(df.cat==='All'||d.cat===df.cat)
   <div class="docgrid"><nav class="panel cats" aria-label="Categories">${DCATS.map(c=>`<button data-act="dcat" data-v="${c}" class="${df.cat===c?'on':''}"><span>${c}</span><span class="mut">${c==='All'?DOCS.length:DOCS.filter(d=>d.cat===c).length}</span></button>`).join('')}</nav>
   <div class="panel">
    <p class="mut" style="margin:0 0 6px;font-size:13px">${plural(L.length,'document')}</p>
-   <div>${L.map(d=>`<button class="doc" data-act="proto" data-v="In production this opens ${esc(d.t)}."><span class="ft">${d.ty}</span><span class="dn"><b>${esc(d.t)}</b><span class="mut">${d.sid?esc(S(d.sid).name):'Fleet-wide'} · ${d.cat}</span></span><span class="mut num">Updated ${dshort(d.up)}</span></button>`).join('')||'<p class="mut">No documents match.</p>'}</div></div></div>`};
+   <div>${L.map(d=>`<button class="doc" data-act="docv" data-v="d${DOCS.indexOf(d)}"><span class="ft">${d.ty}</span><span class="dn"><b>${esc(d.t)}</b><span class="mut">${d.sid?esc(S(d.sid).name):'Fleet-wide'} · ${d.cat}</span></span><span class="mut num">Updated ${dshort(d.up)}</span></button>`).join('')||'<p class="mut">No documents match.</p>'}</div></div></div>`};
 
 /* ================= TRAINING ================= */
 V.training=()=>{const tr=ST.training,sc=tr&&SCEN.find(x=>x.k===tr.k);
@@ -163,7 +172,7 @@ V.wall=()=>{const n=ST.wallScreen,act=activeA().filter(a=>!quiet(a)).sort((a,b)=
   const hi=items.filter(i=>!i.done&&i.pri==='High');
   const wun=act.filter(a=>!a.acked),wak=act.filter(a=>a.acked),room=Math.max(0,(n?40:14)-wun.length);
   const s1=`<section class="ws"><h2>Alarms <span>${wun.length} waiting · ${act.length} active</span></h2><div class="wl wrs" style="--ph:-${Date.now()%1000}ms">
-   ${IMPACT.map(([k,t,d])=>{const L=wun.filter(a=>impact(a)===k);return L.length?`<div class="wgrp ${k}" title="${esc(d)}"><span>${t}</span><span>${L.length} waiting</span></div>${L.map(wallRow).join('')}`:''}).join('')}
+   ${IMPACT.map(([k,t,d])=>{const L=wun.filter(a=>impact(a)===k);return L.length?`<div class="wgrp ${k}" title="${esc(d)}"><span>${t} <em>· ${IMPS[k]}</em></span><span>${L.length} waiting</span></div>${L.map(wallRow).join('')}`:''}).join('')}
    ${wak.length?`<div class="wgrp"><span>Acknowledged, still active</span><span>${wak.length}</span></div>${wak.slice(0,room).map(wallRow).join('')}${wak.length>room?`<div class="wmore">+ ${wak.length-room} more acknowledged · <a href="#alarms">see all</a></div>`:''}`:''}
    ${act.length?'':'<div class="wli">No active alarms</div>'}</div></section>`;
   const s2=`<section class="ws"><h2>Fleet <span>updated <span data-clock></span></span></h2><div class="wbig"><div><b>${Math.round(tot).toLocaleString()}</b><span>MW of ${cap.toLocaleString()}</span></div><div><b class="${issueN?'red':''}">${issueN}</b><span>sites need attention</span></div><div><b>${sites.length-issueN}</b><span>running normally</span></div></div>

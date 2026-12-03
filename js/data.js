@@ -169,7 +169,7 @@ let WON=48231;const workorders=[
 
 /* ---------- outages ---------- */
 let OID=1;const outages=[];
-const addO=o=>{const x={id:OID++,...o};outages.push(x);return x};
+const addO=o=>{const x={id:OID++,docs:[],...o};outages.push(x);return x};
 addO({sid:I('Crown'),eq:'52-F3 (Feeder 3)',type:'Planned',start:at(0,7),end:at(1,17),mw:33,status:'Active',by:'John Powers',so:true,desc:'Feeder 3 cable termination repair. Switching order SO-1190.'});
 addO({sid:I('Norton'),eq:'INV-04',type:'Forced',start:at(-1,15,20),end:at(2,12),mw:3.4,status:'Active',by:'Devin Martinez',so:false,desc:'IGBT fault, replacement part on order.'});
 addO({sid:I('Ross'),eq:'MPT / GSU',type:'Planned',start:at(2,6),end:at(3,18),mw:N('Ross').cap,status:'Approved',by:'Chris Spears',so:true,desc:'Annual transformer testing and DGA sample. Full site outage.'});
@@ -225,6 +225,8 @@ sorders.forEach(o=>o.gc=true);
 const QUAL=['John Powers','Chris Spears','Brent Steele','Adam Allworth','Cody Wilson','Devin Martinez','A. Lee'];
 /* key points every site must send, and whether each tag is mapped and checked against the one-line */
 const KEYPTS=[['avrEn','AVR on/off'],['avrAuto','AVR auto'],['lr','Local/remote'],['poi','POI kV'],['bkr','Breakers'],['mw','MW at POI'],['curt','Curtail flag'],['udsp','UDSP']];
+/* MBS-114: the requested tag list has to be approved by Rob B. Status per tag: Approved, Waiting for approval, Rejected, Draft */
+const TAGAP={};KEYPTS.forEach(([k])=>TAGAP[k]=k==='udsp'?{st:'Draft'}:{st:'Waiting for approval',t:SIM0-1*DAY});
 sites.forEach((s,i)=>{const t={};KEYPTS.forEach(([k],j)=>t[k]={st:'ok',at:SIM0-((i*13+j*7)%90+20)*DAY});
   if(s.src==='Bazefield')['avrEn','avrAuto','lr'].forEach(k=>t[k]={st:'missing',note:'Not mapped in Bazefield'});
   if(s.vAt==='bus')t.poi={st:'wrong',note:'Mapped to the 34.5 kV bus, not the POI meter'};
@@ -236,6 +238,11 @@ sites.forEach((s,i)=>{const t={};KEYPTS.forEach(([k],j)=>t[k]={st:'ok',at:SIM0-(
 const SOCL={'In progress':'Active','Approved':'Approved','Pending approval':'Pending','Complete':'Complete'};
 
 /* ---------- documents ---------- */
+/* MBS-117: each outage keeps its own documents (samples here; files attached in the browser are real) */
+{const od=(name,ty,by,dd)=>({name,ty,by,t:SIM0-dd*DAY,size:ty==='PDF'?'240 KB':'38 KB'});
+ const o1=outages.find(o=>o.sid===I('Crown'));if(o1)o1.docs.push(od('SO-1190 switching order.pdf','PDF','John Powers',2),od('Feeder 3 clearance form.pdf','PDF','John Powers',1),od('Cable termination scope (vendor).pdf','PDF','John Powers',3));
+ const o2=outages.find(o=>o.sid===I('Norton'));if(o2)o2.docs.push(od('INV-04 fault report.pdf','PDF','Devin Martinez',1),od('Replacement part PO.xlsx','XLSX','Devin Martinez',1));
+ const o3=outages.find(o=>o.sid===I('Ross'));if(o3)o3.docs.push(od('Transformer test plan.pdf','PDF','Chris Spears',4))}
 const DOCS=[];
 sites.forEach(s=>{const d=k=>SIM0-((s.id*37+k*53)%160)*DAY;
   DOCS.push({t:`${s.name} operating guide`,cat:'Operating guides',sid:s.id,up:d(1),ty:'PDF'},{t:`${s.name} one-line diagram`,cat:'One-line diagrams',sid:s.id,up:d(2),ty:'PDF'},{t:`${s.name} SCADA and access sheet`,cat:'Contacts & access',sid:s.id,up:d(3),ty:'XLSX'})});
