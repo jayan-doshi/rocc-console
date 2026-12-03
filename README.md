@@ -12,6 +12,7 @@ Open `index.html` in a browser, or use the Vercel link. No build step. All plant
 | `js/views-overview.js` | "Airplane overview" (Fleet > Overview): master warning and caution, fleet system lights, site lights by region, drop-down to site systems and equipment |
 | `js/views-operate.js` | Outages, Switching orders, Shift turnover with the hourly sweep, Event log, Reports & export |
 | `js/views-manage.js` | Alarm rules, Data & tags, Compliance, Site access, Documents, Training (scenarios + control lab), ROCC wall |
+| `js/prc.js` | PRC-030 (MBS-104/105): detection rule exactly as the PPC power event flowchart, test events, events with the R1 exclusions and R2/R3/R4 deadlines, power data resolution per site |
 | `js/map.js` | Live fleet map (Leaflet, Esri light gray basemap). Kept alive between refreshes; loads Indji alerts from `/api/weather` |
 | `api/weather.js` | Vercel function that calls Indji with the key kept on the server. Answers 501 until Indji is set up |
 | `vercel.json` | Hosting settings: clean URLs, no search-engine indexing, basic security headers |

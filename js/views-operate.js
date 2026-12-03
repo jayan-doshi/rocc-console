@@ -116,7 +116,7 @@ V.turnover=()=>{
    <form id="addnote" style="display:flex;gap:8px;margin-top:10px"><input id="note-txt" placeholder="Add a log note" required aria-label="Log note"><button class="btn pri" type="submit">Log</button></form></div></div></div>`};
 
 /* ================= EVENT LOG ================= */
-const LCATS=['All','Alarm','Voltage','Outage','Switching','Sweep','Turnover','Work order','Access','Rule','Data','Training','Note'];
+const LCATS=['All','Alarm','Voltage','Outage','Switching','PRC-030','Sweep','Turnover','Work order','Access','Rule','Data','Training','Note'];
 const logRows=()=>{const lf=ST.lf;let L=logs.slice().sort((a,b)=>b.t-a.t);
   if(lf.cat!=='All')L=L.filter(l=>l.cat===lf.cat);if(lf.sid!=='All')L=L.filter(l=>String(l.sid)===lf.sid);
   if(lf.q){const q=lf.q.toLowerCase();L=L.filter(l=>(l.msg+' '+l.user+' '+(l.sid?S(l.sid).name:'')).toLowerCase().includes(q))}return L};

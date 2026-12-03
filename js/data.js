@@ -99,7 +99,11 @@ XFMR_TEMP:{name:'MPT oil temperature high',sev:'Medium',resp:'Check cooling fans
 RELAY_OP:{name:'Relay operated, breaker stayed closed',sev:'Low',resp:'Not urgent. Pull the relay event record and log it. Create a work order if it repeats.'},
 WX_HAIL:{name:'Hail forecast within 30 minutes',sev:'Medium',resp:'Stow trackers at the sites inside the alert, confirm in the HMI, and log which sites.'},
 TRK_STOW:{name:'Tracker wind stow',sev:'Low',resp:'Informational. Confirm trackers return when wind drops.'},
-UPS:{name:'Substation UPS on battery',sev:'Low',resp:'Confirm station service. Dispatch tech if over 1 hour.'}};
+UPS:{name:'Substation UPS on battery',sev:'Low',resp:'Confirm station service. Dispatch tech if over 1 hour.'},
+/* PRC-030-1: names as provisioned in the HMI (PPC power event detection flowchart) */
+PRC030_DP:{name:'PRC030-ΔP: sudden change in real power',sev:'High',resp:'Check whether an R1 exclusion applies: irradiance or wind, dispatch or ramping, a planned outage or test, a transmission or collection system loss, or a PRC-004 misoperation. Record the decision on the PRC-030 page. If none applies, the 90-day analysis starts.'},
+PRC030_LOSS:{name:'PRC030 Complete Loss of output',sev:'Critical',resp:'Call the site to confirm the plant output and why it was lost. Then record the R1 exclusion decision on the PRC-030 page.'},
+PRC030_TRIG:{name:'PRC030 Triggered: event counted',sev:'Medium',resp:'Open the event on the PRC-030 page and record the exclusion decision.'}};
 /* how three different site SCADA systems name the same event */
 const RAW={
 BKR_OPEN:e=>[`${e}.STATUS = 0`,`${e} TRIP`,`FDR BKR ${e.replace(/\D/g,'')} OPEN ALM`],
@@ -116,7 +120,8 @@ XFMR_TEMP:()=>['MPT OIL TEMP HI','XFMR1 TOP OIL ALM','GSU Temp Stage 1'],
 RELAY_OP:e=>[`${e} 50/51 OPERATED`,`RLY ${e} TRIP OUT NO OPEN`,`${e} Relay Target`],
 WX_HAIL:()=>['Indji HAIL ALERT','Indji HAIL ALERT','Indji HAIL ALERT'],
 TRK_STOW:()=>['TRK WIND STOW','NCU STOW ACTIVE','Tracker Safe Pos'],
-UPS:()=>['UPS ON BATT','DC SYS AC FAIL','Sub UPS Alarm']};
+UPS:()=>['UPS ON BATT','DC SYS AC FAIL','Sub UPS Alarm'],
+PRC030_DP:()=>['PRC030-ΔP','PRC030-ΔP','PRC030-ΔP'],PRC030_LOSS:()=>['PRC030 Complete Loss','PRC030 Complete Loss','PRC030 Complete Loss'],PRC030_TRIG:()=>['PRC030 Triggered','PRC030 Triggered','PRC030 Triggered']};
 
 let AID=1;const alarms=[];
 function addA(sid,k,eq,agoMin,o={}){const s=S(sid);const a={id:AID++,sid,k,eq,raw:RAW[k]?RAW[k](eq)[s.id%3]:'',sev:STD[k]?STD[k].sev:'Medium',t:now()-agoMin*MIN,state:'Active',acked:false,loss:0,...o};alarms.push(a);return a}
@@ -286,6 +291,7 @@ const STDS=[
  {code:'PRC-024',name:'Frequency and voltage ride-through',plain:'Protective relay settings must let the plant ride through grid disturbances.',due:'settings'},
  {code:'PRC-019',name:'Voltage control and protection coordination',plain:'Verify AVR, PPC and protection settings stay coordinated. Every 5 years or after changes.',due:'5y'},
  {code:'MOD-025',name:'Real and reactive capability verification',plain:'Test and report real and reactive power capability every 5 years.',due:'5y'},
+ {code:'PRC-030',name:'Unexpected IBR event mitigation',plain:'Find any complete loss of output, or a change of at least 20 MW and 10% of nameplate within 4 seconds. Analyse within 90 days, then a corrective action plan or justification within 60 days.',live:'prc'},
  {code:'CIP-003',name:'Cyber security (low impact)',plain:'Access to BES cyber assets is controlled and removed when people leave.',live:'cip'}];
 const CDUE={};sites.forEach(s=>{CDUE[s.id]={'PRC-024':SIM0+((s.id*41)%400-20)*DAY,'PRC-019':SIM0+((s.id*67)%1400-30)*DAY,'MOD-025':SIM0+((s.id*89)%1500-10)*DAY}});
 

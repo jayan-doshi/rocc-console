@@ -13,19 +13,20 @@ turnover:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 
 log:'<path d="M4 6h16M4 12h16M4 18h10"/>',
 rules:'<path d="M4 6h10M4 12h6M4 18h10"/><circle cx="17" cy="6" r="2"/><circle cx="13" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>',
 compliance:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+prc:'<path d="M3 7h5l3 10 3-6h7"/><circle cx="21" cy="11" r="0.5"/>',
 access:'<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 6l3 3M15 8l2 2"/>',
 docs:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
 training:'<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/>',
 tags:'<path d="M3 12h3l3-8 4 16 3-8h5"/>',
 export:'<path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/>',
 wall:'<rect x="2" y="4" width="9" height="7" rx="1"/><rect x="13" y="4" width="9" height="7" rx="1"/><rect x="2" y="13" width="9" height="7" rx="1"/><rect x="13" y="13" width="9" height="7" rx="1"/>'};
-const PAGES={fleet:'Fleet overview',alarms:'Alarms',voltage:'AVR & voltage',site:'Site details',outages:'Outages',switching:'Switching orders',turnover:'Shift turnover',log:'Event log',export:'Reports & export',tags:'Data & tags',rules:'Alarm rules',compliance:'Compliance',access:'Site access',docs:'Documents',training:'Training',wall:'ROCC wall'};
+const PAGES={fleet:'Fleet overview',alarms:'Alarms',voltage:'AVR & voltage',site:'Site details',outages:'Outages',switching:'Switching orders',turnover:'Shift turnover',log:'Event log',export:'Reports & export',tags:'Data & tags',rules:'Alarm rules',compliance:'Compliance',prc:'PRC-030',access:'Site access',docs:'Documents',training:'Training',wall:'ROCC wall'};
 function nav(){
   const ua=activeA().filter(a=>!a.acked&&!quiet(a)).length,nc=sites.filter(s=>avrBad(s)||(s.comms&&oob(s))).length,pend=outages.filter(o=>o.status==='Pending').length,open=items.filter(i=>!i.done).length;
   const cs=compStatus(),risk=STDS.filter(s=>cs[s.code].k==='risk').length,acw=PEOPLE.filter(p=>p.status!=='Active').length;
   const G=[['Monitor',[['fleet',''],['alarms',ua],['voltage',nc],['site','']]],
     ['Operate',[['outages',pend,'n'],['switching',''],['turnover',open+(sweepLate()?1:0),sweepLate()?'o':'n'],['log',''],['export','']]],
-    ['Manage',[['rules',''],['tags',tagProblems(),'n'],['compliance',risk],['access',acw,'n'],['docs',''],['training',ST.training?'On':'',ST.training?'o':'']]]];
+    ['Manage',[['rules',''],['tags',tagProblems(),'n'],['compliance',risk],['prc',prcOpen().length,'n'],['access',acw,'n'],['docs',''],['training',ST.training?'On':'',ST.training?'o':'']]]];
   const sideH=G.map(([g,L])=>`<div class="grp">${g}</div>`+L.map(([k,c,cl])=>`<a href="#${k==='site'?'site-'+ST.sid:k}" class="${ST.view===k?'on':''}" ${ST.view===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICO[k]}</svg><span>${PAGES[k]}</span>${c?`<span class="cnt ${cl||''}">${c}</span>`:''}</a>`).join('')).join('')+
     `<div class="grp">Display</div><a href="#wall"><svg viewBox="0 0 24 24" aria-hidden="true">${ICO.wall}</svg><span>ROCC wall mode</span></a>`+
     `<div class="foot">Plants and ratings from the site cheatsheet. Live values, alarms, weather, access and compliance dates are simulated. Clock starts at 13:40.</div>`;
@@ -144,6 +145,11 @@ const ACT={
  mapfit:()=>{FM.fitKey='';FM.draw()},
  tagap:v=>{const[k,st]=v.split('|'),a=TAGAP[k];a.st=st;a.by=USER();a.t=now();log('Data',null,`Tag list: ${KEYPTS.find(x=>x[0]===k)[1]} ${st.toLowerCase()} by ${USER()}`);render()},
  trh:v=>{ST.trH=+v;render()},
+ prctest:()=>openDrawer('Run a PRC-030 test event',prcTestForm(),'Run test',prcRunTest),
+ prcev:v=>{const e=prcEvents.find(x=>x.id===+v);openDrawer(`PRC-030 event ${e.id} · ${S(e.sid).name}`,prcEvForm(e),e.test?'Close':'Save',()=>prcSave(e));prcToggle()},
+ prcres:v=>{const s=S(+v);openDrawer(`Power data resolution · ${s.name}`,prcResForm(s),'Save as confirmed',()=>{const who=$('#pr-who').value.trim();if(!who){$('#pr-msg').textContent='Say who confirmed it.';return false}
+   Object.assign(s.res,{v:$('#pr-v').value,src:$('#pr-src').value,with:who,note:$('#pr-note').value.trim(),st:'Confirmed',by:USER(),t:now()});log('PRC-030',s.id,`Power data resolution confirmed: ${s.res.v} from ${s.res.src}, with ${who}`);toast(`${s.name}: ${s.res.v} recorded. The rule ${prcHasData(s)?'runs':'cannot run'} here.`)})},
+ 'prc-csv':()=>{download('prc-030-data-check.csv',toCSV([['Site','Customer','Type','Pnom (MWac)','Pnom is estimate','Delta-P limit (MW)','Power data resolution','Source','Status','Confirmed with','Confirmed by','Date','Rule runs','Events','Notes'],...sites.map(s=>{const r=s.res;return[s.name,s.cust,s.type,Math.round(s.cap),s.capEst?'yes':'no',prcLim(s.cap).toFixed(1),r.v,r.src,r.st==='Confirmed'?'Confirmed':'Sample, to confirm',r.with||'',r.by||'',r.t?dt(r.t):'',prcHasData(s)?'yes':'no',s.prcN,r.note||'']})]));toast('PRC-030 data check exported.')},
  invsel:v=>{ST.inv=ST.inv===v?null:v;render()},
  docrm:v=>{const[oid,i]=v.slice(1).split(':').map(Number),o=outages.find(x=>x.id===oid),d=o.docs[i];
    ask(`Remove ${d.name}?`,`It comes off the ${S(o.sid).name} · ${o.eq} outage. The removal and your reason go in the event log.`,true,n=>{o.docs.splice(i,1);log('Outage',o.sid,`Document removed from ${o.eq} outage: ${d.name} (${n})`);render()},'Reason, e.g. wrong outage or newer version attached')},
@@ -236,7 +242,7 @@ const ACT={
  rdel:v=>{const r=rules.find(x=>x.id===+v);ask(`Delete rule "${r.name}"?`,'Its active alarms are cleared. This is logged.',false,n=>{rules.splice(rules.indexOf(r),1);activeA().filter(a=>a.rid===r.id).forEach(a=>{a.state='Cleared';a.clearedAt=now()});log('Rule',null,`Deleted alarm rule "${r.name}"${n?': '+n:''}`)})},
  rcadd:()=>{RB.conds.push({sig:'irr',op:'>',val:''});$('#drB').innerHTML=rbBody()},
  rcdel:v=>{RB.conds.splice(+v,1);$('#drB').innerHTML=rbBody()},
- 'comp-csv':()=>{download('rocc-compliance-evidence.csv',toCSV([['Time','Who','Type','Site','Entry'],...logs.filter(l=>!l.train&&['Voltage','Alarm','Switching','Access'].includes(l.cat)).sort((a,b)=>a.t-b.t).map(l=>[dt(l.t),l.user,l.cat,l.sid?S(l.sid).name:'Fleet',l.msg])]));toast('Evidence exported from the event log.')},
+ 'comp-csv':()=>{download('rocc-compliance-evidence.csv',toCSV([['Time','Who','Type','Site','Entry'],...logs.filter(l=>!l.train&&['Voltage','Alarm','Switching','Access','PRC-030'].includes(l.cat)).sort((a,b)=>a.t-b.t).map(l=>[dt(l.t),l.user,l.cat,l.sid?S(l.sid).name:'Fleet',l.msg])]));toast('Evidence exported from the event log.')},
  acp:v=>{ST.acPerson=v;render()},
  acset:v=>{const [sid,st]=v.split('|'),p=ST.acPerson,a=access[p][sid],s=S(+sid);
    if(st==='Active'){const miss=needs(s).filter(x=>!a.got.includes(x));if(miss.length)return toast(`Still missing from ${provider(s)}: ${miss.join(', ')}. Tick each part as it arrives.`)}
@@ -302,6 +308,7 @@ document.addEventListener('change',e=>{const t=e.target,k=t.dataset.chg;
   if(k==='of-site'){$('#of-eq').innerHTML=eqList(S(+t.value)).map(x=>`<option>${x}</option>`).join('');suggestMW();return}
   if(k==='of-eq'){suggestMW();return}
   if(k==='tag-bad')return setF(ST,'tagBad',t.checked);
+  if(['pe-excl','pe-need','pe-ctype'].includes(t.id))return prcToggle();
   /* MBS-117: files attached to one outage stay with that outage only */
   if(k==='odoc'){const o=outages.find(x=>x.id===+t.dataset.v);[...t.files].forEach(f=>o.docs.push(fileDoc(f)));toast(`${plural(t.files.length,'document')} attached to ${S(o.sid).name} · ${o.eq}`);
     log('Outage',o.sid,`${plural(t.files.length,'document')} attached to ${o.eq} outage: ${[...t.files].map(f=>f.name).join(', ')}`);render();return}
@@ -318,7 +325,7 @@ document.addEventListener('submit',e=>{const f=e.target;if(f.id==='gForm')return
   if(f.id==='addti'){const txt=$('#ti-txt').value.trim();if(!txt)return;addT({pri:$('#ti-pri').value,sid:+$('#ti-site').value||null,txt,due:now()+(+$('#ti-due').value)*HR});log('Turnover',+$('#ti-site').value||null,'Added item: '+txt);render()}
   if(f.id==='sitenote'){const txt=$('#sn-txt').value.trim();if(!txt)return;S(ST.sid).notes.unshift({txt,by:USER(),t:now()});log('Note',ST.sid,'Site guide note: '+txt);render();toast('Note added to the site guide.')}
   if(f.id==='addnote'){const txt=$('#note-txt').value.trim();if(!txt)return;log('Note',null,txt);render();toast('Logged.')}
-  if(['oform','woform','soform','rform','toform','shelfform','xmapform'].includes(f.id))$('#drOk').click()});
+  if(['oform','woform','soform','rform','toform','shelfform','xmapform','prcform','prctform','prcrform'].includes(f.id))$('#drOk').click()});
 window.addEventListener('hashchange',route);
 
 /* ---------- timers ---------- */

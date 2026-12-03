@@ -579,6 +579,20 @@ button.u:hover{outline:2px solid var(--ink)}button.u.sel{outline:3px solid var(-
 .cline{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3;pointer-events:none}
 .crumb{font-size:12px;color:var(--mute);margin-bottom:3px;letter-spacing:.02em}
 
+/* ---------- PRC-030 ---------- */
+.pflow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.pflow .pf{display:grid;gap:3px;align-content:start;background:var(--val);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13px;max-width:230px;line-height:1.35}
+.pflow .pf span{color:var(--mute)}
+.pflow .pf.red{background:var(--redbg);border-color:var(--red)}.pflow .pf.red b,.pflow .pf.red span{color:var(--red)}
+.pflow .par{align-self:center;color:var(--mute);font-size:18px}
+.pchart{width:100%;height:auto;display:block;margin:6px 0 4px;background:var(--panel);border:1px solid var(--line);border-radius:8px}
+.pchart text{font-size:11px;fill:var(--mute)}
+.ph3{font-size:15px;margin:18px 0 8px;padding-top:12px;border-top:1px solid var(--line)}
+.chks{display:grid;gap:6px;margin-top:6px}
+.prcres{margin-top:14px}
+.pverdict{border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:14px}
+.pverdict.ok{background:var(--greenbg);color:var(--green)}.pverdict.bad{background:var(--redbg);color:var(--red)}
+
 /* ---------- escalation path (display only) ---------- */
 .ar-esc{margin-top:6px}
 .esc{display:inline-flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13px}

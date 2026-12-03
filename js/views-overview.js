@@ -6,7 +6,7 @@ const SYS=[['grid','Grid & POI'],['bkr','Breakers'],['avr','AVR & voltage'],['ge
 const SYSL=Object.fromEntries(SYS);
 /* which system each standard alarm belongs to; ROCC rules are about output, so they sit with the inverters */
 const SYSK={BKR_OPEN:'bkr',RELAY_OP:'bkr',AVR_LOCAL:'avr',AVR_OFF:'avr',AVR_MANUAL:'avr',NERC_LATE:'avr',POI_OOB:'grid',BP_DEV:'grid',CURT:'grid',
-  COMMS:'data',INV_FLT:'gen',RULE:'gen',XFMR_TEMP:'sub',UPS:'sub',WX_HAIL:'wx',TRK_STOW:'wx'};
+  COMMS:'data',INV_FLT:'gen',PRC030_DP:'grid',PRC030_LOSS:'grid',PRC030_TRIG:'grid',RULE:'gen',XFMR_TEMP:'sub',UPS:'sub',WX_HAIL:'wx',TRK_STOW:'wx'};
 const LV={r:4,a:3,x:2,b:1,g:0},LVL={r:'Warning',a:'Caution',x:'Unknown',b:'Planned',g:'Normal'};
 const worst=ls=>ls.reduce((m,l)=>LV[l]>LV[m]?l:m,'g');
 const sevL=v=>v==='Critical'?'r':v==='High'||v==='Medium'?'a':'g';
