@@ -121,6 +121,7 @@ function alarmRow(a){const s=S(a.sid),act=a.state==='Active',q=act&&quiet(a),un=
     ${act&&shelved(a)?`<div class="ar-note"><span class="chip dim">Shelved until ${hm(a.shelf.until)}</span> ${esc(a.shelf.reason)} <span class="mut">· ${esc(a.shelf.by)}</span></div>`:''}
     ${sup?`<div class="ar-note"><span class="chip dim">Suppressed</span> ${esc(sup)}</div>`:''}
     <div class="ar-site"><a href="#site-${s.id}">${esc(s.name)}</a> <span class="mut">· ${esc(s.cust)} · ${esc(s.loc)}</span></div>
+    ${act?`<div class="ar-esc">${escHtml(s)}</div>`:''}
     ${un?`<div class="ar-next"><b>Next step</b>${esc(aresp(a))}</div>`:''}
     ${ST.af.tags?`<div class="ar-tag">Site tag <span>${esc(a.raw)}</span></div>`:''}
     ${a.note?`<div class="ar-note">“${esc(a.note)}” <span class="mut">· ${esc(a.ackBy)}, ${hm(a.ackAt)}</span></div>`:''}</div>

@@ -547,6 +547,16 @@ body.wall main{padding:16px}
 @media(prefers-reduced-motion:reduce){.master.lit,.apl.un,.an.un,.apsy.un .lamp{animation:none}}
 @media(max-width:1150px){.aptop{grid-template-columns:1fr 1fr}.annun{grid-column:1/-1;grid-template-columns:repeat(4,minmax(0,1fr))}.aps{grid-template-columns:repeat(4,minmax(0,1fr))}}
 
+/* ---------- escalation path (display only) ---------- */
+.ar-esc{margin-top:6px}
+.esc{display:inline-flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13px}
+.escl{font-weight:700;color:var(--mute);text-transform:uppercase;letter-spacing:.05em;font-size:11px}
+.escp{display:inline-flex;align-items:center;gap:5px}
+.escp b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:var(--ink);color:#fff;font-size:11px}
+.escp.none{color:var(--mute);font-style:italic}.escp.none b{background:var(--line);color:var(--ink)}
+.escarr{color:var(--mute)}
+.wall1 .esc{font-size:18px}
+
 /* ---------- live fleet map ---------- */
 .lwrap{position:relative;padding:0;overflow:hidden}
 .lmap{height:min(70vh,660px);min-height:440px;background:#e9eef1;z-index:0}
